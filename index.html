@@ -73,6 +73,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .sug{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:.9rem}.sug small{display:block;color:var(--mute);margin-top:2px}.ev .sug b{color:var(--f)}
 #mfVid{width:100%;border-radius:12px;background:#111;margin-top:8px;max-height:260px;object-fit:cover}.mf{border-top:1px solid var(--line);padding:10px 0}.mf .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.mf small{display:block;color:var(--mute)}.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tags label{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;padding:4px 8px;border:1px solid var(--line);border-radius:99px;margin:0;color:var(--ink)}.tags input{accent-color:var(--hrv);margin:0}
 .light{display:flex;align-items:center;gap:12px;margin:8px 0}.lamp{width:22px;height:22px;border-radius:50%;flex:none}.light small{display:block;color:var(--mute);font-size:.85rem}
+.fast{margin:8px 0 0;font-size:.9rem;color:var(--mute)}.fast b{color:var(--hrv)}
 </style>
 </head>
 <body>
@@ -553,6 +554,7 @@ function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const up=days7.filter(d=>sessionsOn(d,m,t).length);
  let html="",food="";
  const hrvDrop=(()=>{if(hk.length<4)return null;const v=S.hrv[hk[hk.length-1]],pv=hk.slice(-8,-1).map(k=>S.hrv[k]);return Math.round((v-avg(pv))/avg(pv)*100)})();
+ const fastFrom=d=>{const en=fuelDay(m.kg,m.base,m.bmr,sessionsOn(d,m,t),def).entries;return en.length?{a:en[0].t,b:en[en.length-1].t}:null};
  days7.forEach(d=>{
   const ss=sessionsOn(d,m,t),f=fuelDay(m.kg,m.base,m.bmr,ss,def);
   const hrvNote=(d===t&&hrvDrop!==null&&hrvDrop<=-10&&ss.some(s=>s.int==="hard"))?`<p class="warnbox">Your HRV is ${Math.abs(hrvDrop)}% below your recent average. Consider making the hard session easier.</p>`:"";
@@ -562,12 +564,14 @@ function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
   const sessTxt=ss.length?ss.map(s=>`${hm(tmin(s.time))} ${s.type}, ${s.mins} min ${s.int}`).join(" \u00b7 "):"Rest day";
   const trainSum=`<div class="tot t3"><div><b>${r0(m.base+f.exK)}</b><small>kcal burned</small></div><div><b>${r0(m.base)}</b><small>base</small></div><div><b style="color:var(--hrv)">+${r0(f.exK)}</b><small>exercise</small></div></div>`;
   html+=card("t",(ss.length?"":`<p class="empty" style="margin:0">Rest day. No training planned.</p>`)+ss.map(s=>{const p=prognose(S,s.type,s.mins,s.int,m.kg);return `<div class="sess"><div><b>${hm(tmin(s.time))} ${s.type}</b>, ${s.mins} min, ${s.int}<small>About ${r0(p.kcal)} kcal (${r0(p.lo)} to ${r0(p.hi)}). Based on ${srcText(p)}.${s.src==="week"?" Repeats weekly.":""}</small></div>${s.src==="week"?`<button class="x" data-skip="${s.id}|${d}" aria-label="Skip this day">Skip day</button>`:`<button class="x" data-rm="${s.id}" aria-label="Remove session">Remove</button>`}</div>`}).join("")+hrvNote,trainSum);
+  const me=f.entries.length?f.entries[f.entries.length-1].t:null,nx=fastFrom(addDays(d,1));
+  const fastLine=me!==null&&nx?(()=>{const h=(1440-me+nx.a)/60;return `<p class="fast"><b>${(Math.round(h*2)/2).toString()} h</b> overnight fast, ${hm(me)} to ${hm(nx.a)} next day</p>`})():"";
   food+=card("f",`<p class="note" style="margin-top:0">${sessTxt}</p>`+hrvNote
   +`<p class="note">Maintenance ${r0(m.base)} + training ${r0(f.exK)} \u2212 deficit ${r0(def)}. Carbs ${f.gkg} g/kg, protein ${(f.protein/m.kg).toFixed(1)} g/kg.</p>`
   +(f.floored?`<p class="warnbox">The deficit would drop you below a safe minimum, so the target is held at ${r0(f.total)} kcal.</p>`:"")
   +(f.low?`<p class="warnbox">At this calorie target carbs fall short of the ${f.want} g/kg this session calls for. A smaller deficit that day would help performance.</p>`:"")
   +`<h3>Timeline</h3>`+f.entries.map((e,ei)=>`<div class="ev${/session|snack|meal/i.test(e.label)&&!/During/.test(e.label)?" hot":""}"><time>${e.time}</time><div><b>${e.label}</b>${e.k?`<div class="mac">${e.k} kcal: P ${e.p} g, C ${e.c} g, F ${e.f} g</div>`:""}${e.note?`<p>${e.note}</p>`:""}${suggestHtml(e,d,ei)}</div></div>`).join("")
-  +(f.hyd.length?`<h3>Fluids</h3><p class="note" style="margin-top:0">${f.hyd.join(" ")}</p>`:""));
+  +(f.hyd.length?`<h3>Fluids</h3><p class="note" style="margin-top:0">${f.hyd.join(" ")}</p>`:""),tot+fastLine);
  });
  $("planList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+html;
  $("foodList").innerHTML=food;
