@@ -8,7 +8,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a20;--surface:#17262e;--ink:#e8f0f3;--mute:#8ba0aa;--line:#26383f;--hrv:#8e9bff;--kcal:#e8f0f3;--p:#f0805f;--c:#f0b85a;--f:#52b9ab;--warn:#f0b85a;--onacc:#0f1a20;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1a20;--surface:#17262e;--ink:#e8f0f3;--mute:#8ba0aa;--line:#26383f;--hrv:#8e9bff;--kcal:#e8f0f3;--p:#f0805f;--c:#f0b85a;--f:#52b9ab;--warn:#f0b85a;--onacc:#0f1a20;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0 auto;background:var(--bg);color:var(--ink);font:16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;max-width:520px;padding-block:16px 104px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body{margin:0 auto;background:var(--bg);color:var(--ink);font:16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;max-width:520px;padding-block:max(12px,env(safe-area-inset-top,0px)) 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1{font-size:1.5rem;font-weight:800;margin:4px 0 2px;letter-spacing:-.02em}
 h2{font-size:1.05rem;font-weight:600;margin:0 0 10px}
 h3{font-size:.95rem;font-weight:600;margin:14px 0 4px}
@@ -52,16 +52,19 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .ev p{margin:2px 0 0;font-size:.85rem;color:var(--mute)}
 .ev.hot b{color:var(--hrv)}
 .mac{font-size:.85rem;font-variant-numeric:tabular-nums}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));z-index:5}
+.tabs{position:sticky;top:0;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px))) 12px;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) 6px;z-index:5;box-shadow:0 2px 6px rgb(0 0 0 / .06)}
 .tabin{display:flex;gap:6px;max-width:520px;margin:0 auto}
 .tabs a{flex:1;text-align:center;padding:10px 4px;border-radius:12px;font-weight:600;color:var(--mute);text-decoration:none}
 .tabs a[aria-current="page"]{background:var(--bg);color:var(--ink)}
 .wk{display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:start;padding:4px 0;border-top:1px solid var(--line)}
 .wk:first-child{border-top:0}.wk>b{padding-top:12px}.wk .empty{display:block;padding-top:12px;margin:0}
-#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 16px;font-size:.9rem;z-index:6;max-width:90%;text-align:center}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 16px;font-size:.9rem;z-index:6;max-width:90%;text-align:center}
 </style>
 
 <header><h1>Recovery &amp; Fuel</h1><p class="sub" id="stamp"></p></header>
+<nav class="tabs" aria-label="Sections"><div class="tabin">
+<a id="t-today" href="#today">Today</a><a id="t-balance" href="#balance">Balance</a><a id="t-plan" href="#plan">Plan</a><a id="t-data" href="#data">Data</a>
+</div></nav>
 
 <main id="v-today">
 <section id="hrvCard"></section>
@@ -124,6 +127,16 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 
 <main id="v-data" hidden>
 <section>
+<h2>Garmin auto-sync</h2>
+<p class="note">Pulls the HRV, sleep, weight and activities that your nightly Garmin sync saved to GitHub. It runs each time you open the app.</p>
+<div class="grid">
+<div><label for="gsRepo">Data repo (owner/name)</label><input id="gsRepo" placeholder="paulwright-gif/recovery-fuel-data" autocomplete="off"></div>
+<div><label for="gsTok">Read-only GitHub token</label><input id="gsTok" type="password" autocomplete="off" placeholder="github_pat_..."></div>
+</div>
+<div class="btns"><button class="primary" id="gsGo">Save and sync now</button><button id="gsOff">Forget token</button></div>
+<p class="note" id="gsNote"></p>
+</section>
+<section>
 <h2>Import</h2>
 <div class="btns">
 <label class="btn">Cronometer CSV<input type="file" id="fN" accept=".csv,text/csv"></label>
@@ -144,16 +157,6 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 <div><label for="ff">Fat (g)</label><input type="number" id="ff" inputmode="decimal"></div>
 </div>
 <button class="primary" id="save">Save day</button>
-</section>
-<section>
-<h2>Garmin auto-sync</h2>
-<p class="note">Pulls the HRV, sleep, weight and activities that your nightly Garmin sync saved to GitHub. It runs each time you open the app.</p>
-<div class="grid">
-<div><label for="gsRepo">Data repo (owner/name)</label><input id="gsRepo" placeholder="paulwright-gif/recovery-fuel-data" autocomplete="off"></div>
-<div><label for="gsTok">Read-only GitHub token</label><input id="gsTok" type="password" autocomplete="off" placeholder="github_pat_..."></div>
-</div>
-<div class="btns"><button class="primary" id="gsGo">Save and sync now</button><button id="gsOff">Forget token</button></div>
-<p class="note" id="gsNote"></p>
 </section>
 <section>
 <h2>Log a finished activity</h2>
@@ -181,9 +184,6 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 
 <div id="msg" role="status" hidden></div>
 
-<nav class="tabs" aria-label="Sections"><div class="tabin">
-<a id="t-today" href="#today">Today</a><a id="t-balance" href="#balance">Balance</a><a id="t-plan" href="#plan">Plan</a><a id="t-data" href="#data">Data</a>
-</div></nav>
 
 <script>
 //<logic>
@@ -333,7 +333,7 @@ function render(){
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
  // Today: HRV
- if(!hk.length){$("hrvCard").innerHTML='<h2>Last night&rsquo;s HRV</h2><p class="empty">No HRV yet. Import a Garmin file on the Data tab.</p>';$("hrvChart").innerHTML='<p class="empty">Nothing to chart yet.</p>'}
+ if(!hk.length){$("hrvCard").innerHTML='<h2>Last night&rsquo;s HRV</h2><p class="empty">No HRV yet. Set up Garmin auto-sync on the Data tab.</p>';$("hrvChart").innerHTML='<p class="empty">Nothing to chart yet.</p>'}
  else{const d=hk[hk.length-1],v=S.hrv[d],prev=hk.slice(-8,-1).map(k=>S.hrv[k]);let tag="Need more nights for a baseline";
   if(prev.length>=3){const a=avg(prev),pc=Math.round((v-a)/a*100);tag=`${pc>=0?"+":""}${pc}% vs your ${prev.length}-night average (${Math.round(a)} ms)`}
   $("hrvCard").innerHTML=`<h2>HRV, ${fmt(d)}</h2><div class="big" style="color:var(--hrv)">${Math.round(v)}<small>ms</small></div><span class="pill">${tag}</span>`;
