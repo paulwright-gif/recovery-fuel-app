@@ -495,7 +495,8 @@ document.addEventListener("change",e=>{const t=e.target.getAttribute&&e.target.g
 document.addEventListener("click",e=>{const b=e.target.closest("[data-swap]");if(!b)return;const k=b.getAttribute("data-swap");swaps[k]=(swaps[k]||0)+1;render()});
 document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>x.classList.add("fold"));
 document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)h.parentElement.classList.toggle("open")});
-const openDays=new Set();
+const openDays=new Set();let histN=14;
+document.addEventListener("click",e=>{if(e.target.closest("[data-histmore]")){histN=Math.min(90,histN+14);render()}});
 document.addEventListener("toggle",e=>{const k=e.target.getAttribute&&e.target.getAttribute("data-k");if(!k)return;e.target.open?openDays.add(k):openDays.delete(k)},true);
 function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
@@ -573,8 +574,22 @@ function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
   +`<h3>Timeline</h3>`+f.entries.map((e,ei)=>`<div class="ev${/session|snack|meal/i.test(e.label)&&!/During/.test(e.label)?" hot":""}"><time>${e.time}</time><div><b>${e.label}</b>${e.k?`<div class="mac">${e.k} kcal: P ${e.p} g, C ${e.c} g, F ${e.f} g</div>`:""}${e.note?`<p>${e.note}</p>`:""}${suggestHtml(e,d,ei)}</div></div>`).join("")
   +(f.hyd.length?`<h3>Fluids</h3><p class="note" style="margin-top:0">${f.hyd.join(" ")}</p>`:""),tot+fastLine);
  });
- $("planList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+html;
- $("foodList").innerHTML=food;
+ // History: most recent first, up to 90 days, only days with something logged
+ const hist={t:"",f:""};let shown=0;
+ for(let i=1;i<=90&&shown<histN;i++){const d=addDays(t,-i),acts=S.ex.filter(e=>e.date===d).sort((a,b)=>(a.time||"").localeCompare(b.time||"")),nu=S.nut[d],hv=S.hrv[d],sl=(S.sleep||{})[d],wt=S.w[d];
+  if(!acts.length&&!nu&&hv==null&&!wt)continue;shown++;
+  const dh=`<h2>${i===1?"Yesterday":new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})}, ${fmt(d)}</h2>`;
+  const box=(k,sum,body)=>`<section class="day"><details data-k="${k}|${d}"${openDays.has(k+"|"+d)?" open":""}><summary><span class="dh">${dh}<span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>${sum}</summary><div class="dbody">${body}</div></details></section>`;
+  const exK=sum(acts.map(a=>a.kcal)),extra=[hv!=null?`HRV ${Math.round(hv)} ms`:"",sl&&sl.h?`sleep ${sl.h.toFixed(1)} h${sl.score?` (score ${sl.score})`:""}`:"",wt?`weight ${wt} kg`:""].filter(Boolean).join(" \u00b7 ");
+  hist.t+=box("ht",`<div class="tot t3"><div><b>${r0(m.base+exK)}</b><small>kcal burned</small></div><div><b>${r0(m.base)}</b><small>base</small></div><div><b style="color:var(--hrv)">+${r0(exK)}</b><small>exercise</small></div></div>`,
+   (acts.length?acts.map(a=>`<div class="sess"><div><b>${a.time||""} ${a.type}</b>, ${a.mins} min<small>${r0(a.kcal)} kcal${a.hr?`, average HR ${Math.round(a.hr)}`:""}</small></div></div>`).join(""):'<p class="empty" style="margin:0">Rest day. No activities logged.</p>')+(extra?`<p class="note">${extra}</p>`:""));
+  if(nu){const tg=fuelDay(m.kg,m.base,m.bmr,acts.map(a=>({kcal:a.kcal,mins:a.mins,int:"moderate",time:a.time})),def),dk=nu.k-tg.total;
+   hist.f+=box("hf",`<div class="tot"><div><b>${r0(nu.k)}</b><small>kcal</small></div><div><b style="color:var(--p)">${Math.round(nu.p)}</b><small>protein g</small></div><div><b style="color:var(--c)">${Math.round(nu.c)}</b><small>carbs g</small></div><div><b style="color:var(--f)">${Math.round(nu.f)}</b><small>fat g</small></div></div>`,
+    `<table class="tbl"><tr><th></th><th>Ate</th><th>Target</th><th>Diff</th></tr>`+[["kcal",nu.k,tg.total],["Protein g",nu.p,tg.protein],["Carbs g",nu.c,tg.carbs],["Fat g",nu.f,tg.fat]].map(r=>`<tr><td>${r[0]}</td><td>${r0(r[1])}</td><td>${r0(r[2])}</td><td>${sgn(r[1]-r[2])}</td></tr>`).join("")+`</table><p class="note">${acts.length?acts.map(a=>`${a.type} ${a.mins} min`).join(", ")+". ":"Rest day. "}Energy balance ${sgn(m.base+exK-nu.k)} kcal.</p>`)}
+ }
+ const more=histN<90?`<div class="btns"><button data-histmore>Show older days</button></div>`:"";
+ $("planList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+html+`<h2 style="margin:24px 4px 8px">History</h2>`+(hist.t||'<p class="empty" style="margin:0 4px">Nothing logged in the last 90 days.</p>')+(hist.t?more:"");
+ $("foodList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+food+`<h2 style="margin:24px 4px 8px">History</h2>`+(hist.f||'<p class="empty" style="margin:0 4px">No food logged in the last 90 days.</p>')+(hist.f?more:"");
  renderWeek(m,def);
  preview();
  $("actCount").textContent=S.ex.length?`${S.ex.length} activities logged. Burn predictions improve with each one.`:"No activities yet. Predictions use a MET estimate until you add some.";
