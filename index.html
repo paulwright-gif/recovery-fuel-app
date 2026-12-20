@@ -434,6 +434,16 @@ function renderWeek(m,def){
 const show=()=>{const h=(location.hash||"#today").slice(1),TABS=["today","balance","plan","data"],t=TABS.includes(h)?h:"today";
  TABS.forEach(x=>{$("v-"+x).hidden=x!==t;$("t-"+x).setAttribute("aria-current",x===t?"page":"false")})};
 window.addEventListener("hashchange",()=>{show();window.scrollTo(0,0)});
+// Swipe left or right to change tab. Ignores form fields and swipes starting at the screen edges (Android back gesture).
+(()=>{const TABS=["today","balance","plan","data"];let x0=null,y0=0,t0=0;
+ document.addEventListener("touchstart",e=>{const t=e.touches[0];x0=null;if(e.touches.length>1)return;
+  if(e.target.closest("input,select,textarea,button"))return;
+  if(t.clientX<24||t.clientX>window.innerWidth-24)return;x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
+ document.addEventListener("touchend",e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-t0>700)return;
+  const cur=TABS.indexOf((location.hash||"#today").slice(1)),i=Math.max(0,cur)+(dx<0?1:-1);
+  if(i<0||i>=TABS.length)return;location.replace("#"+TABS[i])},{passive:true});
+})();
 
 function read(file,cb){const r=new FileReader();r.onload=()=>cb(String(r.result));r.onerror=()=>say("Couldn\u2019t read that file.");r.readAsText(file)}
 function dur(s){s=String(s||"").trim();const p=s.split(":").map(Number);if(p.some(isNaN))return null;if(p.length===3)return Math.round(p[0]*60+p[1]+p[2]/60);if(p.length===2)return Math.round(p[0]+p[1]/60);return null}
