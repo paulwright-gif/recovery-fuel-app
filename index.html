@@ -1,12 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Recovery & Fuel</title>
 <meta name="claude:search" content="A personal training and nutrition tracker for a phone. Import Garmin HRV and activity exports and a Cronometer nutrition export, then see calorie deficit, a weight forecast, planned workouts with predicted calorie burn, and a timed meal plan with macros around each session. Looks like a fitness and macro tracking app with a bottom tab bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
 <style>
 /* Layout: four tabs (Today, Balance, Plan, Data) with a bottom tab bar; one column of cards. */
-:root{--bg:#eef2f4;--surface:#fff;--ink:#14232b;--mute:#62747d;--line:#d6dfe3;--hrv:#3b4fd8;--kcal:#14232b;--p:#d4533b;--c:#e5a13a;--f:#2f8f83;--warn:#b5650c;--onacc:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a20;--surface:#17262e;--ink:#e8f0f3;--mute:#8ba0aa;--line:#26383f;--hrv:#8e9bff;--kcal:#e8f0f3;--p:#f0805f;--c:#f0b85a;--f:#52b9ab;--warn:#f0b85a;--onacc:#0f1a20;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1a20;--surface:#17262e;--ink:#e8f0f3;--mute:#8ba0aa;--line:#26383f;--hrv:#8e9bff;--kcal:#e8f0f3;--p:#f0805f;--c:#f0b85a;--f:#52b9ab;--warn:#f0b85a;--onacc:#0f1a20;color-scheme:dark}
+:root{--bg:#000;--surface:#121212;--ink:#fff;--mute:#c4c9cc;--line:#3d3d3d;--hrv:#4fc3ff;--kcal:#fff;--p:#ff6e5c;--c:#ffcc33;--f:#33e6b0;--warn:#ffb020;--onacc:#000;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0 auto;background:var(--bg);color:var(--ink);font:16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;max-width:520px;padding-block:max(12px,env(safe-area-inset-top,0px)) 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1{font-size:1.5rem;font-weight:800;margin:4px 0 2px;letter-spacing:-.02em}
@@ -52,14 +57,16 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .ev p{margin:2px 0 0;font-size:.85rem;color:var(--mute)}
 .ev.hot b{color:var(--hrv)}
 .mac{font-size:.85rem;font-variant-numeric:tabular-nums}
-.tabs{position:sticky;top:0;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px))) 12px;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) 6px;z-index:5;box-shadow:0 2px 6px rgb(0 0 0 / .06)}
+.tabs{position:sticky;top:0;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px))) 12px;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) 6px;z-index:5;box-shadow:none}
 .tabin{display:flex;gap:6px;max-width:520px;margin:0 auto}
 .tabs a{flex:1;text-align:center;padding:10px 4px;border-radius:12px;font-weight:600;color:var(--mute);text-decoration:none}
-.tabs a[aria-current="page"]{background:var(--bg);color:var(--ink)}
+.tabs a[aria-current="page"]{background:var(--hrv);color:var(--onacc)}
 .wk{display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:start;padding:4px 0;border-top:1px solid var(--line)}
 .wk:first-child{border-top:0}.wk>b{padding-top:12px}.wk .empty{display:block;padding-top:12px;margin:0}
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 16px;font-size:.9rem;z-index:6;max-width:90%;text-align:center}
 </style>
+</head>
+<body>
 
 <header><h1>Recovery &amp; Fuel</h1><p class="sub" id="stamp"></p></header>
 <nav class="tabs" aria-label="Sections"><div class="tabin">
@@ -532,3 +539,5 @@ gsShow();
 show();render();
 if(gsGet().tok)gsSync(true);
 </script>
+</body>
+</html>
