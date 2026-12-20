@@ -395,19 +395,18 @@ function render(){
  $("lastDays").innerHTML=`<h2>Recent days</h2>`+(b14.length?`<table class="tbl"><tr><th>Day</th><th>Ate</th><th>Burned</th><th>Deficit</th></tr>`+b14.slice(0,7).map(x=>`<tr><td>${fmt(x.date)}</td><td>${r0(x.eaten)}</td><td>${r0(x.burn)}</td><td>${sgn(x.bal)}</td></tr>`).join("")+`</table>`:'<p class="empty">No finished days with food logged yet.</p>');
  $("gk").value=S.goal.kg??"";$("gd").value=S.goal.def;$("ps").value=S.prof.sex;$("pa").value=S.prof.age;$("ph").value=S.prof.h;
  // Plan tab
- const upSet=new Set(S.plan.filter(s=>s.date>=t).map(s=>s.date));
- for(let i=0;i<14;i++){const d=addDays(t,i);if(plannedOn(d,m,t).length)upSet.add(d)}
- const up=[...upSet].sort();
+ const days7=[...Array(7)].map((_,i)=>addDays(t,i));
+ const up=days7.filter(d=>sessionsOn(d,m,t).length);
  let html="",food="";
- if(!up.length)html='<section><h2>Your plan</h2><p class="empty">Nothing planned in the next two weeks. Build a weekly plan or add a one-off session to see burn estimates and timed meals.</p></section>';
+ if(!up.length)html='<section><h2>Your plan</h2><p class="empty">Nothing planned in the next 7 days. Build a weekly plan or add a one-off session to see burn estimates and timed meals.</p></section>';
  const hrvDrop=(()=>{if(hk.length<4)return null;const v=S.hrv[hk[hk.length-1]],pv=hk.slice(-8,-1).map(k=>S.hrv[k]);return Math.round((v-avg(pv))/avg(pv)*100)})();
- up.forEach(d=>{
+ days7.forEach(d=>{
   const ss=sessionsOn(d,m,t),f=fuelDay(m.kg,m.base,m.bmr,ss,def);
   const hrvNote=(d===t&&hrvDrop!==null&&hrvDrop<=-10&&ss.some(s=>s.int==="hard"))?`<p class="warnbox">Your HRV is ${Math.abs(hrvDrop)}% below your recent average. Consider making the hard session easier.</p>`:"";
   const dayH=`<h2>${d===t?"Today":d===addDays(t,1)?"Tomorrow":new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"long"})}, ${fmt(d)}</h2>`;
-  html+=`<section>${dayH}`+ss.map(s=>{const p=prognose(S,s.type,s.mins,s.int,m.kg);return `<div class="sess"><div><b>${hm(tmin(s.time))} ${s.type}</b>, ${s.mins} min, ${s.int}<small>About ${r0(p.kcal)} kcal (${r0(p.lo)} to ${r0(p.hi)}). Based on ${srcText(p)}.${s.src==="week"?" Repeats weekly.":""}</small></div>${s.src==="week"?`<button class="x" data-skip="${s.id}|${d}" aria-label="Skip this day">Skip day</button>`:`<button class="x" data-rm="${s.id}" aria-label="Remove session">Remove</button>`}</div>`}).join("")
+  if(ss.length)html+=`<section>${dayH}`+ss.map(s=>{const p=prognose(S,s.type,s.mins,s.int,m.kg);return `<div class="sess"><div><b>${hm(tmin(s.time))} ${s.type}</b>, ${s.mins} min, ${s.int}<small>About ${r0(p.kcal)} kcal (${r0(p.lo)} to ${r0(p.hi)}). Based on ${srcText(p)}.${s.src==="week"?" Repeats weekly.":""}</small></div>${s.src==="week"?`<button class="x" data-skip="${s.id}|${d}" aria-label="Skip this day">Skip day</button>`:`<button class="x" data-rm="${s.id}" aria-label="Remove session">Remove</button>`}</div>`}).join("")
   +hrvNote+`</section>`;
-  food+=`<section>${dayH}<p class="note" style="margin-top:0">${ss.map(s=>`${hm(tmin(s.time))} ${s.type}, ${s.mins} min ${s.int}`).join(" \u00b7 ")}</p>`+hrvNote
+  food+=`<section>${dayH}<p class="note" style="margin-top:0">${ss.length?ss.map(s=>`${hm(tmin(s.time))} ${s.type}, ${s.mins} min ${s.int}`).join(" \u00b7 "):"Rest day"}</p>`+hrvNote
   +`<div class="tot"><div><b>${r0(f.total)}</b><small>kcal</small></div><div><b style="color:var(--p)">${f.protein}</b><small>protein g</small></div><div><b style="color:var(--c)">${f.carbs}</b><small>carbs g</small></div><div><b style="color:var(--f)">${f.fat}</b><small>fat g</small></div></div>`
   +`<p class="note">Maintenance ${r0(m.base)} + training ${r0(f.exK)} \u2212 deficit ${r0(def)}. Carbs ${f.gkg} g/kg, protein ${(f.protein/m.kg).toFixed(1)} g/kg.</p>`
   +(f.floored?`<p class="warnbox">The deficit would drop you below a safe minimum, so the target is held at ${r0(f.total)} kcal.</p>`:"")
@@ -416,7 +415,7 @@ function render(){
   +(f.hyd.length?`<h3>Fluids</h3><p class="note" style="margin-top:0">${f.hyd.join(" ")}</p>`:"")+`</section>`;
  });
  $("planList").innerHTML=up.length?`<h2 style="margin:20px 4px 8px">Coming up</h2>`+html:html;
- $("foodList").innerHTML=up.length?food:'<section><h2>Food plan</h2><p class="empty">Nothing planned in the next two weeks. Add sessions on the Train tab to get daily targets and timed meals here.</p></section>';
+ $("foodList").innerHTML=food;
  renderWeek(m,def);
  preview();
  $("actCount").textContent=S.ex.length?`${S.ex.length} activities logged. Burn predictions improve with each one.`:"No activities yet. Predictions use a MET estimate until you add some.";
