@@ -357,6 +357,9 @@ function theory(t,m){
  const recent=wk.filter(k=>daysBetween(k,t)<=7).map(k=>S.w[k]-at(k));
  const now=recent.length?avg(recent):dev[dev.length-1][1];
  return{pts,dev,now,from:a0,n,days:daysBetween(a0,t)}}
+function lightWait(t){const from=addDays(t,-28),nw=sortedKeys(S.w).filter(k=>k>=from&&k<=t).length,nf=Object.keys(S.nut).filter(k=>k>=from&&k<t).length,need=[];
+ if(nw<2)need.push(`${2-nw} more weigh-in${2-nw>1?"s":""}`);if(nf<3)need.push(`${3-nf} more day${3-nf>1?"s":""} of logged food`);
+ return `<div class="light"><span class="lamp" style="background:var(--line)"></span><div><b>Waiting for data</b><small>Needs ${need.join(" and ")} in the last 4 weeks (you have ${nw} weigh-in${nw===1?"":"s"} and ${nf} food day${nf===1?"":"s"}).</small></div></div>`}
 function varChart(th){
  const W=340,H=130,pl=36,pr=10,pt=10,pb=22,D0=-28,D1=0;
  const m=Math.max(DEV_WARN+.5,...th.dev.map(p=>Math.abs(p[1])))+.2,X=d=>pl+(d-D0)*(W-pl-pr)/(D1-D0),Y=v=>pt+(m-v)*(H-pt-pb)/(2*m);
@@ -537,12 +540,12 @@ function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
   if(th){const a=Math.abs(th.now),lvl=a<=DEV_OK?["var(--f)","On track"]:a<=DEV_WARN?["var(--c)","Drifting"]:["var(--p)","Off track"];
    $("fcLight").innerHTML=`<div class="light"><span class="lamp" style="background:${lvl[0]};box-shadow:0 0 12px ${lvl[0]}"></span><div><b style="color:${lvl[0]}">${lvl[1]}</b><small>Actual is ${Math.abs(th.now).toFixed(1)} kg ${th.now>0?"above":"below"} calculated</small></div></div>`;
    $("fcVar").innerHTML=varChart(th)+`<p class="note">Each bar is a weigh-in minus the weight your logged deficit predicts, starting from ${fmt(th.from)}. Within 1 kg is green, 1 to 2 kg is amber, over 2 kg is red. The light uses the average of the last 7 days.${a>DEV_OK?(th.now>0?" Heavier than calculated usually means food is under-logged or burn is overestimated.":" Lighter than calculated usually means burn is underestimated or you're down on water and glycogen."):""}${m.src==="measured"?" Maintenance is measured from your own weight trend, so the gap tends to close over a few weeks.":""}</p>`}
-  else{$("fcLight").innerHTML="";$("fcVar").innerHTML='<p class="empty">Needs 2 weigh-ins and 3 days of logged food in the last 4 weeks.</p>'}
+  else{$("fcLight").innerHTML=lightWait(t);$("fcVar").innerHTML='<p class="empty">Needs 2 weigh-ins and 3 days of logged food in the last 4 weeks.</p>'}
   $("fcLegend").innerHTML=`<span><i style="background:var(--mute)"></i>Weigh-ins</span>`+(curDef!==null?`<span><i style="background:var(--hrv)"></i>Current pace ${sgn(curDef)} kcal</span>`:"")+`<span><i style="background:var(--f)"></i>Target ${r0(def)} kcal, shaded window</span><span><i style="background:var(--c)"></i>Calculated from deficit</span>`+(S.goal.kg?`<span><i style="background:var(--p)"></i>Goal ${S.goal.kg} kg</span>`:"");
   const wt=(d,w)=>(m.kg-d*w/KCAL_KG).toFixed(1);
   let eta="";if(S.goal.kg&&def>0&&m.kg>S.goal.kg){const dd=Math.ceil((m.kg-S.goal.kg)*KCAL_KG/def);eta=`<p class="note">At the target deficit you reach ${S.goal.kg} kg around ${fmt(addDays(t,dd))} (${Math.round(dd/7)} weeks).</p>`}
   $("fcTable").innerHTML=`<table class="tbl"><tr><th>In</th><th>Target</th>${curDef!==null?"<th>Current pace</th>":""}</tr>`+[4,8,12].map(w=>`<tr><td>${w} weeks</td><td>${wt(w*7,def)} kg</td>${curDef!==null?`<td>${wt(w*7,curDef)} kg</td>`:""}</tr>`).join("")+`</table>`+eta+`<p class="note">Uses 7,700 kcal per kg of body weight. Water and glycogen shifts can move the scale 1 to 2 kg either way, so judge by the trend, not a single day.</p>`;
- }else{$("fcChart").innerHTML='<p class="empty">Add a weight above to see the forecast.</p>';$("fcLegend").innerHTML="";$("fcLight").innerHTML="";$("fcVar").innerHTML="";$("fcTable").innerHTML=""}
+ }else{$("fcChart").innerHTML='<p class="empty">Add a weight above to see the forecast.</p>';$("fcLegend").innerHTML="";$("fcLight").innerHTML=lightWait(t);$("fcVar").innerHTML="";$("fcTable").innerHTML=""}
  $("lastDays").innerHTML=`<h2>Recent days</h2>`+(b14.length?`<table class="tbl"><tr><th>Day</th><th>Ate</th><th>Burned</th><th>Deficit</th></tr>`+b14.slice(0,7).map(x=>`<tr><td>${fmt(x.date)}</td><td>${r0(x.eaten)}</td><td>${r0(x.burn)}</td><td>${sgn(x.bal)}</td></tr>`).join("")+`</table>`:'<p class="empty">No finished days with food logged yet.</p>');
  $("gk").value=S.goal.kg??"";$("gd").value=S.goal.def;$("ps").value=S.prof.sex;$("pa").value=S.prof.age;$("ph").value=S.prof.h;
  // Plan tab
