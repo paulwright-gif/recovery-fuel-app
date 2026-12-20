@@ -72,6 +72,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .fold{cursor:default}.fold>h2{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0}.fold>h2::after{content:"";flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .15s}.fold.open>h2::after{transform:rotate(180deg)}.fold:not(.open)>:not(h2):not(.big):not(.keep){display:none}.fold>.big{margin-top:8px}#nutCard.fold:not(.open)>.row:nth-child(2){display:flex}#nutCard.fold:not(.open)>.bar:nth-child(3){display:block}.fold.open>h2{margin-bottom:8px}
 .sug{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:.9rem}.sug small{display:block;color:var(--mute);margin-top:2px}.ev .sug b{color:var(--f)}
 #mfVid{width:100%;border-radius:12px;background:#111;margin-top:8px;max-height:260px;object-fit:cover}.mf{border-top:1px solid var(--line);padding:10px 0}.mf .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.mf small{display:block;color:var(--mute)}.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tags label{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;padding:4px 8px;border:1px solid var(--line);border-radius:99px;margin:0;color:var(--ink)}.tags input{accent-color:var(--hrv);margin:0}
+.light{display:flex;align-items:center;gap:12px;margin:8px 0}.lamp{width:22px;height:22px;border-radius:50%;flex:none}.light small{display:block;color:var(--mute);font-size:.85rem}
 </style>
 </head>
 <body>
@@ -95,7 +96,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 <main id="v-balance" hidden>
 <section id="balCard"></section>
 <section id="wtCard"></section>
-<section><h2>Weight forecast</h2><div id="fcChart"></div><div class="legend" id="fcLegend"></div><div id="fcTable"></div></section>
+<section><h2>Weight forecast</h2><div id="fcLight" class="keep"></div><div id="fcChart"></div><div class="legend" id="fcLegend"></div><h3>Actual vs calculated</h3><div id="fcVar"></div><div id="fcTable"></div></section>
 <section id="lastDays"></section>
 <section>
 <h2>Goal and profile</h2>
@@ -342,18 +343,44 @@ function bars(keys,vals,target){
  const b=vals.map((v,i)=>`<rect x="${p+i*bw+2}" y="${Y(v)}" width="${bw-4}" height="${H-24-Y(v)}" rx="3" fill="var(--kcal)" opacity="${v>target?1:.55}"/>`).join("");
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calories chart">${b}<line x1="${p}" x2="${W-p}" y1="${Y(target)}" y2="${Y(target)}" stroke="var(--p)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${W-p}" y="${Y(target)-5}" text-anchor="end" font-size="10" fill="var(--p)">target ${r0(target)}</text><text x="${p}" y="${H-6}" font-size="10" fill="var(--mute)">${fmt(keys[0])}</text><text x="${W-p}" y="${H-6}" font-size="10" text-anchor="end" fill="var(--mute)">${fmt(keys[keys.length-1])}</text></svg>`}
 
-function fcChart(t,m,curDef,tgtDef){
+// Calculated weight: start from your weigh-ins at the beginning of the window and apply each day's logged deficit.
+const DEV_OK=1,DEV_WARN=2;
+function theory(t,m){
+ const D0=-28,start=addDays(t,D0),wk=sortedKeys(S.w).filter(k=>k>=start&&k<=t);if(wk.length<2)return null;
+ const a0=wk[0],first=wk.filter(k=>daysBetween(a0,k)<=4).map(k=>S.w[k]);
+ const logged=[];for(let d=a0;d<t;d=addDays(d,1)){const nu=S.nut[d];if(nu)logged.push(m.base+exOn(S,d)-nu.k)}
+ if(logged.length<3)return null;const fill=avg(logged);
+ const pts=[];let v=avg(first),n=0;
+ for(let d=a0;d<=t;d=addDays(d,1)){pts.push([daysBetween(t,d),v,d]);const nu=S.nut[d];if(d<t){v-=(nu?m.base+exOn(S,d)-nu.k:fill)/KCAL_KG;if(nu)n++}}
+ const at=d=>{const p=pts.find(x=>x[2]===d);return p?p[1]:null};
+ const dev=wk.map(k=>[daysBetween(t,k),S.w[k]-at(k),k]);
+ const recent=wk.filter(k=>daysBetween(k,t)<=7).map(k=>S.w[k]-at(k));
+ const now=recent.length?avg(recent):dev[dev.length-1][1];
+ return{pts,dev,now,from:a0,n,days:daysBetween(a0,t)}}
+function varChart(th){
+ const W=340,H=130,pl=36,pr=10,pt=10,pb=22,D0=-28,D1=0;
+ const m=Math.max(DEV_WARN+.5,...th.dev.map(p=>Math.abs(p[1])))+.2,X=d=>pl+(d-D0)*(W-pl-pr)/(D1-D0),Y=v=>pt+(m-v)*(H-pt-pb)/(2*m);
+ const band=(a,b,c)=>`<rect x="${pl}" width="${W-pl-pr}" y="${Y(b)}" height="${Y(a)-Y(b)}" fill="${c}" opacity=".16"/>`;
+ const bars=th.dev.map(p=>{const a=Math.abs(p[1]),c=a<=DEV_OK?"var(--f)":a<=DEV_WARN?"var(--c)":"var(--p)";return `<rect x="${X(p[0])-3}" width="6" y="${Math.min(Y(0),Y(p[1]))}" height="${Math.max(1,Math.abs(Y(p[1])-Y(0)))}" rx="2" fill="${c}"/>`}).join("");
+ const lab=[m,0,-m].map(v=>`<text x="${pl-4}" y="${Y(v)+3}" text-anchor="end" font-size="10" fill="var(--mute)">${v>0?"+":""}${v.toFixed(1)}</text>`).join("");
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Actual weight minus calculated weight">${band(-DEV_WARN,DEV_WARN,"var(--c)")}${band(-DEV_OK,DEV_OK,"var(--f)")}<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)"/>${bars}${lab}<text x="${pl}" y="${H-6}" font-size="10" fill="var(--mute)">${fmt(addDays(today(),D0))}</text><text x="${W-pr}" y="${H-6}" font-size="10" text-anchor="end" fill="var(--mute)">today</text></svg>`}
+function fcChart(t,m,curDef,tgtDef,th){
  const W=340,H=190,pl=36,pr=10,pt=10,pb=26,D0=-28,D1=84,kg=m.kg;
  const ws=sortedKeys(S.w).filter(k=>k>=addDays(t,-28)).map(k=>[daysBetween(t,k),S.w[k]]);
  const ends=[kg-tgtDef*D1/KCAL_KG];if(curDef!==null)ends.push(kg-curDef*D1/KCAL_KG);
- const all=[kg,...ws.map(p=>p[1]),...ends];if(S.goal.kg)all.push(S.goal.kg);
+ const unc=d=>DEV_OK+.15*Math.abs(tgtDef*d/KCAL_KG);
+ ends.push(kg-tgtDef*D1/KCAL_KG+unc(D1),kg-tgtDef*D1/KCAL_KG-unc(D1));
+ const all=[kg,...ws.map(p=>p[1]),...ends,...(th?th.pts.map(p=>p[1]):[])];if(S.goal.kg)all.push(S.goal.kg);
  const lo=Math.min(...all)-.5,hi=Math.max(...all)+.5;
  const X=d=>pl+(d-D0)*(W-pl-pr)/(D1-D0),Y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo);
  const ticks=[hi,(hi+lo)/2,lo].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-4}" y="${Y(v)+3}" text-anchor="end" font-size="10" fill="var(--mute)">${v.toFixed(1)}</text>`).join("");
  const ln=(def,c)=>`<line x1="${X(0)}" y1="${Y(kg)}" x2="${X(D1)}" y2="${Y(kg-def*D1/KCAL_KG)}" stroke="${c}" stroke-width="2.5"/>`;
  const goal=S.goal.kg?`<line x1="${pl}" x2="${W-pr}" y1="${Y(S.goal.kg)}" y2="${Y(S.goal.kg)}" stroke="var(--p)" stroke-dasharray="5 4"/>`:"";
- const dots=ws.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="var(--mute)"/>`).join("");
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight history and forecast">${ticks}${goal}<line x1="${X(0)}" x2="${X(0)}" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="2 3"/>${dots}${ln(tgtDef,"var(--f)")}${curDef!==null?ln(curDef,"var(--hrv)"):""}<circle cx="${X(0)}" cy="${Y(kg)}" r="5" fill="var(--ink)"/><text x="${X(D0)}" y="${H-8}" font-size="10" fill="var(--mute)">${fmt(addDays(t,D0))}</text><text x="${X(0)}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mute)">today</text><text x="${X(D1)}" y="${H-8}" font-size="10" text-anchor="end" fill="var(--mute)">${fmt(addDays(t,D1))}</text></svg>`}
+ const dots=ws.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="var(--ink)" opacity=".75"/>`).join("");
+ const steps=[0,14,28,42,56,70,84],up=steps.map(d=>`${X(d)},${Y(kg-tgtDef*d/KCAL_KG+unc(d))}`),dn=steps.slice().reverse().map(d=>`${X(d)},${Y(kg-tgtDef*d/KCAL_KG-unc(d))}`);
+ const win=`<polygon points="${up.join(" ")} ${dn.join(" ")}" fill="var(--f)" opacity=".14"/>`;
+ const theo=th?`<polyline points="${th.pts.map(p=>`${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-dasharray="6 4"/>`:"";
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight history and forecast">${ticks}${win}${goal}<line x1="${X(0)}" x2="${X(0)}" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="2 3"/>${theo}${dots}${ln(tgtDef,"var(--f)")}${curDef!==null?ln(curDef,"var(--hrv)"):""}<circle cx="${X(0)}" cy="${Y(kg)}" r="5" fill="var(--ink)"/><text x="${X(D0)}" y="${H-8}" font-size="10" fill="var(--mute)">${fmt(addDays(t,D0))}</text><text x="${X(0)}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mute)">today</text><text x="${X(D1)}" y="${H-8}" font-size="10" text-anchor="end" fill="var(--mute)">${fmt(addDays(t,D1))}</text></svg>`}
 
 function plannedOn(date,m,t){
  const mk=(s,src)=>({...s,src,kcal:prognose(S,s.type,s.mins,s.int,m.kg).kcal});
@@ -505,12 +532,17 @@ function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
   +`<div class="grid"><div><label for="wd">Date</label><input type="date" id="wd"></div><div><label for="wv">Weight (kg)</label><input type="number" id="wv" inputmode="decimal" step="0.1"></div></div><button class="primary" id="addW">Add weight</button>`;
  $("wd").value=t;
  if(wk.length){
-  $("fcChart").innerHTML=fcChart(t,m,curDef,def);
-  $("fcLegend").innerHTML=`<span><i style="background:var(--mute)"></i>Weigh-ins</span>`+(curDef!==null?`<span><i style="background:var(--hrv)"></i>Current pace ${sgn(curDef)} kcal</span>`:"")+`<span><i style="background:var(--f)"></i>Target ${r0(def)} kcal</span>`+(S.goal.kg?`<span><i style="background:var(--p)"></i>Goal ${S.goal.kg} kg</span>`:"");
+  const th=theory(t,m);
+  $("fcChart").innerHTML=fcChart(t,m,curDef,def,th);
+  if(th){const a=Math.abs(th.now),lvl=a<=DEV_OK?["var(--f)","On track"]:a<=DEV_WARN?["var(--c)","Drifting"]:["var(--p)","Off track"];
+   $("fcLight").innerHTML=`<div class="light"><span class="lamp" style="background:${lvl[0]};box-shadow:0 0 12px ${lvl[0]}"></span><div><b style="color:${lvl[0]}">${lvl[1]}</b><small>Actual is ${Math.abs(th.now).toFixed(1)} kg ${th.now>0?"above":"below"} calculated</small></div></div>`;
+   $("fcVar").innerHTML=varChart(th)+`<p class="note">Each bar is a weigh-in minus the weight your logged deficit predicts, starting from ${fmt(th.from)}. Within 1 kg is green, 1 to 2 kg is amber, over 2 kg is red. The light uses the average of the last 7 days.${a>DEV_OK?(th.now>0?" Heavier than calculated usually means food is under-logged or burn is overestimated.":" Lighter than calculated usually means burn is underestimated or you're down on water and glycogen."):""}${m.src==="measured"?" Maintenance is measured from your own weight trend, so the gap tends to close over a few weeks.":""}</p>`}
+  else{$("fcLight").innerHTML="";$("fcVar").innerHTML='<p class="empty">Needs 2 weigh-ins and 3 days of logged food in the last 4 weeks.</p>'}
+  $("fcLegend").innerHTML=`<span><i style="background:var(--mute)"></i>Weigh-ins</span>`+(curDef!==null?`<span><i style="background:var(--hrv)"></i>Current pace ${sgn(curDef)} kcal</span>`:"")+`<span><i style="background:var(--f)"></i>Target ${r0(def)} kcal, shaded window</span><span><i style="background:var(--c)"></i>Calculated from deficit</span>`+(S.goal.kg?`<span><i style="background:var(--p)"></i>Goal ${S.goal.kg} kg</span>`:"");
   const wt=(d,w)=>(m.kg-d*w/KCAL_KG).toFixed(1);
   let eta="";if(S.goal.kg&&def>0&&m.kg>S.goal.kg){const dd=Math.ceil((m.kg-S.goal.kg)*KCAL_KG/def);eta=`<p class="note">At the target deficit you reach ${S.goal.kg} kg around ${fmt(addDays(t,dd))} (${Math.round(dd/7)} weeks).</p>`}
   $("fcTable").innerHTML=`<table class="tbl"><tr><th>In</th><th>Target</th>${curDef!==null?"<th>Current pace</th>":""}</tr>`+[4,8,12].map(w=>`<tr><td>${w} weeks</td><td>${wt(w*7,def)} kg</td>${curDef!==null?`<td>${wt(w*7,curDef)} kg</td>`:""}</tr>`).join("")+`</table>`+eta+`<p class="note">Uses 7,700 kcal per kg of body weight. Water and glycogen shifts can move the scale 1 to 2 kg either way, so judge by the trend, not a single day.</p>`;
- }else{$("fcChart").innerHTML='<p class="empty">Add a weight above to see the forecast.</p>';$("fcLegend").innerHTML="";$("fcTable").innerHTML=""}
+ }else{$("fcChart").innerHTML='<p class="empty">Add a weight above to see the forecast.</p>';$("fcLegend").innerHTML="";$("fcLight").innerHTML="";$("fcVar").innerHTML="";$("fcTable").innerHTML=""}
  $("lastDays").innerHTML=`<h2>Recent days</h2>`+(b14.length?`<table class="tbl"><tr><th>Day</th><th>Ate</th><th>Burned</th><th>Deficit</th></tr>`+b14.slice(0,7).map(x=>`<tr><td>${fmt(x.date)}</td><td>${r0(x.eaten)}</td><td>${r0(x.burn)}</td><td>${sgn(x.bal)}</td></tr>`).join("")+`</table>`:'<p class="empty">No finished days with food logged yet.</p>');
  $("gk").value=S.goal.kg??"";$("gd").value=S.goal.def;$("ps").value=S.prof.sex;$("pa").value=S.prof.age;$("ph").value=S.prof.h;
  // Plan tab
