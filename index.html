@@ -71,6 +71,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .day details>summary{list-style:none;cursor:pointer}.day details>summary::-webkit-details-marker{display:none}.day .dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.day .dh h2{margin:0}.day .chev{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}.day .chev svg{width:16px;height:16px;transition:transform .15s}.day details[open] .chev svg{transform:rotate(180deg)}.day .tot{margin-top:10px}.tot.t3{grid-template-columns:repeat(3,1fr)}.day .dbody{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 .fold{cursor:default}.fold>h2{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0}.fold>h2::after{content:"";flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .15s}.fold.open>h2::after{transform:rotate(180deg)}.fold:not(.open)>:not(h2):not(.big):not(.keep){display:none}.fold>.big{margin-top:8px}#nutCard.fold:not(.open)>.row:nth-child(2){display:flex}#nutCard.fold:not(.open)>.bar:nth-child(3){display:block}.fold.open>h2{margin-bottom:8px}
 .sug{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:.9rem}.sug small{display:block;color:var(--mute);margin-top:2px}.ev .sug b{color:var(--f)}
+#mfVid{width:100%;border-radius:12px;background:#111;margin-top:8px;max-height:260px;object-fit:cover}.mf{border-top:1px solid var(--line);padding:10px 0}.mf .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.mf small{display:block;color:var(--mute)}.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tags label{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;padding:4px 8px;border:1px solid var(--line);border-radius:99px;margin:0;color:var(--ink)}.tags input{accent-color:var(--hrv);margin:0}
 </style>
 </head>
 <body>
@@ -145,6 +146,16 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 </main>
 
 <main id="v-food" hidden>
+<section class="day">
+<details id="mfBox"><summary><span class="dh"><h2>My foods</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="dbody">
+<p class="note" style="margin-top:0">Scan products you like and tick the meals they suit. The meal ideas below are then built around them, marked with ★.</p>
+<div class="btns"><button class="primary" id="mfScan">Scan barcode</button></div>
+<div id="mfCam" hidden><video id="mfVid" playsinline muted></video><div class="btns"><button id="mfStop">Cancel</button></div></div>
+<div class="grid"><div><label for="mfCode">Or type the barcode</label><input id="mfCode" inputmode="numeric" autocomplete="off"></div><div style="align-self:end"><button id="mfLook">Look up</button></div></div>
+<div id="mfNew"></div>
+<div id="mfList"></div>
+</div></details>
+</section>
 <div id="foodList"></div>
 </main>
 
@@ -302,7 +313,7 @@ function fuelDay(kg,base,bmrv,sess,def){
 //</logic>
 
 const KEY="recovery-fuel-v2",OLD="recovery-fuel-v1";
-const blank=()=>({hrv:{},nut:{},w:{},sleep:{},ex:[],plan:[],week:{on:false,items:[]},skip:[],prof:{sex:"m",age:35,h:178,set:false},goal:{kg:null,def:500},sample:false});
+const blank=()=>({hrv:{},nut:{},w:{},sleep:{},myFoods:[],ex:[],plan:[],week:{on:false,items:[]},skip:[],prof:{sex:"m",age:35,h:178,set:false},goal:{kg:null,def:500},sample:false});
 let S=blank();
 try{const r=localStorage.getItem(KEY)||localStorage.getItem(OLD);if(r){const o=JSON.parse(r);S=Object.assign(S,o);delete S.t}}catch(e){}
 const $=id=>document.getElementById(id);
@@ -401,16 +412,61 @@ function fitMeal(ids,t){ // kcal-weighted non-negative least squares by trying e
  const tot=items.reduce((a,o)=>{const F=FOODS[o.k];a.p+=F.p*o.g/100;a.c+=F.c*o.g/100;a.f+=F.f*o.g/100;return a},{p:0,c:0,f:0});
  return{items,p:Math.round(tot.p),c:Math.round(tot.c),f:Math.round(tot.f),k:Math.round(4*tot.p+4*tot.c+9*tot.f)}}
 const swaps={};
-function suggestHtml(e,d,i){const opts=MEALS[e.label];if(!opts||!e.k)return"";
- const key=d+"|"+i,seed=(new Date(d+"T12:00:00").getDay()+(swaps[key]||0))%opts.length,r=fitMeal(opts[seed],e);
+const MF_SLOTS={"Breakfast":"Breakfast","Pre-session meal":"Pre-session","Top-up snack":"Snack","During the session":"During","Recovery meal":"Recovery","Lunch":"Lunch","Dinner":"Dinner","Evening snack":"Snack"};
+const MF_TAGS=["Breakfast","Lunch","Dinner","Snack","Pre-session","During","Recovery"];
+function mfSync(){(S.myFoods||[]).forEach(m=>{FOODS["u_"+m.id]={n:m.name,p:m.p,c:m.c,f:m.f,mine:true}})}
+function suggestHtml(e,d,i){const opts=MEALS[e.label];if(!opts||!e.k)return"";mfSync();
+ const key=d+"|"+i,sw=swaps[key]||0,seed=(new Date(d+"T12:00:00").getDay()+sw)%opts.length;
+ const mine=(S.myFoods||[]).filter(m=>m.tags.includes(MF_SLOTS[e.label]));
+ let ids=opts[seed];
+ if(mine.length){const pick=[mine[sw%mine.length]];if(mine.length>1)pick.push(mine[(sw+1)%mine.length]);
+  const mids=pick.map(m=>"u_"+m.id);ids=[...mids,...ids.filter(x=>!x.includes(":"))].slice(0,4).concat(ids.filter(x=>x.includes(":")));
+  let r0=fitMeal(ids,e);
+  // make sure each favourite is actually used: fix unused ones at one serving and refit the rest
+  const unused=mids.filter(k=>!r0.items.some(o=>o.k===k));
+  if(unused.length){ids=ids.map(x=>unused.includes(x)?`${x}:${(S.myFoods.find(m=>"u_"+m.id===x).serv||30)}`:x)}}
+ const r=fitMeal(ids,e);
  if(!r.items.length)return"";
- return `<div class="sug"><div><b>Try:</b> ${r.items.map(o=>FOODS[o.k].u?o.label:`${o.label} ${FOODS[o.k].n}`).join(", ")}<small>Gives about ${r.k} kcal: P ${r.p} g, C ${r.c} g, F ${r.f} g</small></div><button class="x" data-swap="${key}" aria-label="Show another idea">Swap</button></div>`}
+ return `<div class="sug"><div><b>Try:</b> ${r.items.map(o=>(FOODS[o.k].mine?"\u2605 ":"")+(FOODS[o.k].u?o.label:`${o.label} ${FOODS[o.k].n}`)).join(", ")}<small>Gives about ${r.k} kcal: P ${r.p} g, C ${r.c} g, F ${r.f} g</small></div><button class="x" data-swap="${key}" aria-label="Show another idea">Swap</button></div>`}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let mfPending=null;
+function mfRender(){const L=S.myFoods||[];
+ $("mfList").innerHTML=L.length?L.map(m=>`<div class="mf"><div class="top2"><div><b>${esc(m.name)}</b><small>Per 100 g: P ${m.p} g, C ${m.c} g, F ${m.f} g${m.serv?` \u00b7 serving ${m.serv} g`:""}</small></div><button class="x" data-mfrm="${m.id}">Remove</button></div><div class="tags">${MF_TAGS.map(t=>`<label><input type="checkbox" data-mft="${m.id}|${t}"${m.tags.includes(t)?" checked":""}>${t}</label>`).join("")}</div></div>`).join(""):'<p class="empty">No foods yet. Scan a barcode to add one.</p>';
+ $("mfNew").innerHTML=mfPending?`<div class="mf"><b>${esc(mfPending.name)}</b><small>Per 100 g: P ${mfPending.p} g, C ${mfPending.c} g, F ${mfPending.f} g${mfPending.serv?` \u00b7 serving ${mfPending.serv} g`:""}</small><p class="note">Tick the meals it suits, then save.</p><div class="tags">${MF_TAGS.map(t=>`<label><input type="checkbox" data-mfn="${t}">${t}</label>`).join("")}</div><div class="btns"><button class="primary" id="mfSave">Save food</button><button id="mfCancel">Cancel</button></div></div>`:""}
+async function mfLookup(code){code=String(code||"").replace(/\D/g,"");if(code.length<8)return say("That barcode looks too short.");
+ if((S.myFoods||[]).some(m=>m.code===code))return say("That food is already in your list.");
+ say("Looking it up\u2026");
+ try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,nutriments,serving_quantity`);const j=await r.json();
+  const p=j&&j.product,n=p&&p.nutriments;
+  if(!p||j.status===0||!n)return say("Not found in Open Food Facts. Try typing the code again.");
+  const P=num(n.proteins_100g),C=num(n.carbohydrates_100g),F=num(n.fat_100g);
+  if(P===null&&C===null&&F===null)return say("Found it, but it has no nutrition data.");
+  const name=[p.brands&&p.brands.split(",")[0].trim(),p.product_name].filter(Boolean).join(" ")||"Product "+code;
+  mfPending={id:uid(),code,name,p:Math.round((P||0)*10)/10,c:Math.round((C||0)*10)/10,f:Math.round((F||0)*10)/10,serv:num(p.serving_quantity)||null,tags:[]};
+  $("mfBox").open=true;mfRender();say("Found "+name+".")}
+ catch(err){say("Couldn\u2019t reach Open Food Facts. Check your connection.")}}
+let mfStream=null,mfTimer=null;
+function mfStopCam(){clearInterval(mfTimer);mfTimer=null;if(mfStream)mfStream.getTracks().forEach(t=>t.stop());mfStream=null;$("mfCam").hidden=true}
+$("mfScan").onclick=async()=>{if(!("BarcodeDetector" in window))return say("This browser can\u2019t scan barcodes. Type the number under the barcode instead.");
+ try{const det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+  mfStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});const v=$("mfVid");v.srcObject=mfStream;$("mfCam").hidden=false;await v.play();
+  mfTimer=setInterval(async()=>{try{const c=await det.detect(v);if(c.length){const code=c[0].rawValue;mfStopCam();if(navigator.vibrate)navigator.vibrate(60);mfLookup(code)}}catch(e){}},300)}
+ catch(err){mfStopCam();say("Couldn\u2019t open the camera. Allow camera access for this site and try again.")}};
+$("mfStop").onclick=mfStopCam;
+$("mfLook").onclick=()=>mfLookup($("mfCode").value);
+document.addEventListener("click",e=>{
+ if(e.target.id==="mfSave"){mfPending.tags=[...document.querySelectorAll("[data-mfn]:checked")].map(x=>x.getAttribute("data-mfn"));
+  if(!mfPending.tags.length)return say("Tick at least one meal.");S.myFoods=S.myFoods||[];S.myFoods.push(mfPending);mfPending=null;$("mfCode").value="";save();mfRender();render();say("Saved to your foods.");return}
+ if(e.target.id==="mfCancel"){mfPending=null;mfRender();return}
+ const rm=e.target.closest("[data-mfrm]");if(rm){const id=rm.getAttribute("data-mfrm");S.myFoods=S.myFoods.filter(m=>m.id!==id);delete FOODS["u_"+id];save();mfRender();render()}});
+document.addEventListener("change",e=>{const t=e.target.getAttribute&&e.target.getAttribute("data-mft");if(!t)return;const[id,tag]=t.split("|"),m=S.myFoods.find(x=>x.id===id);if(!m)return;
+ m.tags=e.target.checked?[...new Set([...m.tags,tag])]:m.tags.filter(x=>x!==tag);save();render()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-swap]");if(!b)return;const k=b.getAttribute("data-swap");swaps[k]=(swaps[k]||0)+1;render()});
 document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>x.classList.add("fold"));
 document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)h.parentElement.classList.toggle("open")});
 const openDays=new Set();
 document.addEventListener("toggle",e=>{const k=e.target.getAttribute&&e.target.getAttribute("data-k");if(!k)return;e.target.open?openDays.add(k):openDays.delete(k)},true);
-function render(){
+function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
  // Today: HRV
@@ -624,6 +680,7 @@ $("gsGo").onclick=()=>{const c=gsGet(),repo=$("gsRepo").value.trim().replace(/^h
 $("gsOff").onclick=()=>{const c=gsGet();delete c.tok;gsSet(c);gsShow();say("Token removed from this phone.")};
 gsShow();
 show();render();
+mfRender();
 if(gsGet().tok)gsSync(true);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
