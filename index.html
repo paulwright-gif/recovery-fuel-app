@@ -74,6 +74,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 #mfVid{width:100%;border-radius:12px;background:#111;margin-top:8px;max-height:260px;object-fit:cover}.mf{border-top:1px solid var(--line);padding:10px 0}.mf .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.mf small{display:block;color:var(--mute)}.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tags label{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;padding:4px 8px;border:1px solid var(--line);border-radius:99px;margin:0;color:var(--ink)}.tags input{accent-color:var(--hrv);margin:0}
 .light{display:flex;align-items:center;gap:12px;margin:8px 0}.lamp{width:22px;height:22px;border-radius:50%;flex:none}.light small{display:block;color:var(--mute);font-size:.85rem}
 .fast{margin:8px 0 0;font-size:.9rem;color:var(--mute)}.fast b{color:var(--hrv)}
+.hist{margin-top:20px}.hist .dbody>.day{background:var(--bg)}
 </style>
 </head>
 <body>
@@ -587,9 +588,10 @@ function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
    hist.f+=box("hf",`<div class="tot"><div><b>${r0(nu.k)}</b><small>kcal</small></div><div><b style="color:var(--p)">${Math.round(nu.p)}</b><small>protein g</small></div><div><b style="color:var(--c)">${Math.round(nu.c)}</b><small>carbs g</small></div><div><b style="color:var(--f)">${Math.round(nu.f)}</b><small>fat g</small></div></div>`,
     `<table class="tbl"><tr><th></th><th>Ate</th><th>Target</th><th>Diff</th></tr>`+[["kcal",nu.k,tg.total],["Protein g",nu.p,tg.protein],["Carbs g",nu.c,tg.carbs],["Fat g",nu.f,tg.fat]].map(r=>`<tr><td>${r[0]}</td><td>${r0(r[1])}</td><td>${r0(r[2])}</td><td>${sgn(r[1]-r[2])}</td></tr>`).join("")+`</table><p class="note">${acts.length?acts.map(a=>`${a.type} ${a.mins} min`).join(", ")+". ":"Rest day. "}Energy balance ${sgn(m.base+exK-nu.k)} kcal.</p>`)}
  }
+ const histWrap=(k,inner)=>`<section class="day hist"><details data-k="${k}"${openDays.has(k)?" open":""}><summary><span class="dh"><h2>History</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><p class="note" style="margin:4px 0 0">Up to 90 days, most recent first</p></summary><div class="dbody">${inner}</div></details></section>`;
  const more=histN<90?`<div class="btns"><button data-histmore>Show older days</button></div>`:"";
- $("planList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+html+`<h2 style="margin:24px 4px 8px">History</h2>`+(hist.t||'<p class="empty" style="margin:0 4px">Nothing logged in the last 90 days.</p>')+(hist.t?more:"");
- $("foodList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+food+`<h2 style="margin:24px 4px 8px">History</h2>`+(hist.f||'<p class="empty" style="margin:0 4px">No food logged in the last 90 days.</p>')+(hist.f?more:"");
+ $("planList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+html+histWrap("hist-t",hist.t?hist.t+more:'<p class="empty" style="margin:0">Nothing logged in the last 90 days.</p>');
+ $("foodList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+food+histWrap("hist-f",hist.f?hist.f+more:'<p class="empty" style="margin:0">No food logged in the last 90 days.</p>');
  renderWeek(m,def);
  preview();
  $("actCount").textContent=S.ex.length?`${S.ex.length} activities logged. Burn predictions improve with each one.`:"No activities yet. Predictions use a MET estimate until you add some.";
