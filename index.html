@@ -68,6 +68,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .wk{display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:start;padding:4px 0;border-top:1px solid var(--line)}
 .wk:first-child{border-top:0}.wk>b{padding-top:12px}.wk .empty{display:block;padding-top:12px;margin:0}
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 16px;font-size:.9rem;z-index:6;max-width:90%;text-align:center}
+.day details>summary{list-style:none;cursor:pointer}.day details>summary::-webkit-details-marker{display:none}.day .dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.day .dh h2{margin:0}.day .chev{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}.day .chev svg{width:16px;height:16px;transition:transform .15s}.day details[open] .chev svg{transform:rotate(180deg)}.day .tot{margin-top:10px}.day .dbody{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 </style>
 </head>
 <body>
@@ -347,6 +348,8 @@ function sessionsOn(date,m,t){
 }
 const srcText=p=>p.src==="history"?`${p.n} past ${p.n===1?"session":"sessions"}`:p.src==="blend"?`${p.n} past ${p.n===1?"session":"sessions"} plus a MET estimate`:"MET estimate, no history yet";
 
+const openDays=new Set();
+document.addEventListener("toggle",e=>{const k=e.target.getAttribute&&e.target.getAttribute("data-k");if(!k)return;e.target.open?openDays.add(k):openDays.delete(k)},true);
 function render(){
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
@@ -404,15 +407,16 @@ function render(){
   const ss=sessionsOn(d,m,t),f=fuelDay(m.kg,m.base,m.bmr,ss,def);
   const hrvNote=(d===t&&hrvDrop!==null&&hrvDrop<=-10&&ss.some(s=>s.int==="hard"))?`<p class="warnbox">Your HRV is ${Math.abs(hrvDrop)}% below your recent average. Consider making the hard session easier.</p>`:"";
   const dayH=`<h2>${d===t?"Today":d===addDays(t,1)?"Tomorrow":new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"long"})}, ${fmt(d)}</h2>`;
-  if(ss.length)html+=`<section>${dayH}`+ss.map(s=>{const p=prognose(S,s.type,s.mins,s.int,m.kg);return `<div class="sess"><div><b>${hm(tmin(s.time))} ${s.type}</b>, ${s.mins} min, ${s.int}<small>About ${r0(p.kcal)} kcal (${r0(p.lo)} to ${r0(p.hi)}). Based on ${srcText(p)}.${s.src==="week"?" Repeats weekly.":""}</small></div>${s.src==="week"?`<button class="x" data-skip="${s.id}|${d}" aria-label="Skip this day">Skip day</button>`:`<button class="x" data-rm="${s.id}" aria-label="Remove session">Remove</button>`}</div>`}).join("")
-  +hrvNote+`</section>`;
-  food+=`<section>${dayH}<p class="note" style="margin-top:0">${ss.length?ss.map(s=>`${hm(tmin(s.time))} ${s.type}, ${s.mins} min ${s.int}`).join(" \u00b7 "):"Rest day"}</p>`+hrvNote
-  +`<div class="tot"><div><b>${r0(f.total)}</b><small>kcal</small></div><div><b style="color:var(--p)">${f.protein}</b><small>protein g</small></div><div><b style="color:var(--c)">${f.carbs}</b><small>carbs g</small></div><div><b style="color:var(--f)">${f.fat}</b><small>fat g</small></div></div>`
+  const tot=`<div class="tot"><div><b>${r0(f.total)}</b><small>kcal</small></div><div><b style="color:var(--p)">${f.protein}</b><small>protein g</small></div><div><b style="color:var(--c)">${f.carbs}</b><small>carbs g</small></div><div><b style="color:var(--f)">${f.fat}</b><small>fat g</small></div></div>`;
+  const card=(k,body)=>`<section class="day"><details data-k="${k}|${d}"${openDays.has(k+"|"+d)?" open":""}><summary><span class="dh">${dayH}<span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>${tot}</summary><div class="dbody">${body}</div></details></section>`;
+  const sessTxt=ss.length?ss.map(s=>`${hm(tmin(s.time))} ${s.type}, ${s.mins} min ${s.int}`).join(" \u00b7 "):"Rest day";
+  if(ss.length)html+=card("t",ss.map(s=>{const p=prognose(S,s.type,s.mins,s.int,m.kg);return `<div class="sess"><div><b>${hm(tmin(s.time))} ${s.type}</b>, ${s.mins} min, ${s.int}<small>About ${r0(p.kcal)} kcal (${r0(p.lo)} to ${r0(p.hi)}). Based on ${srcText(p)}.${s.src==="week"?" Repeats weekly.":""}</small></div>${s.src==="week"?`<button class="x" data-skip="${s.id}|${d}" aria-label="Skip this day">Skip day</button>`:`<button class="x" data-rm="${s.id}" aria-label="Remove session">Remove</button>`}</div>`}).join("")+hrvNote);
+  food+=card("f",`<p class="note" style="margin-top:0">${sessTxt}</p>`+hrvNote
   +`<p class="note">Maintenance ${r0(m.base)} + training ${r0(f.exK)} \u2212 deficit ${r0(def)}. Carbs ${f.gkg} g/kg, protein ${(f.protein/m.kg).toFixed(1)} g/kg.</p>`
   +(f.floored?`<p class="warnbox">The deficit would drop you below a safe minimum, so the target is held at ${r0(f.total)} kcal.</p>`:"")
   +(f.low?`<p class="warnbox">At this calorie target carbs fall short of the ${f.want} g/kg this session calls for. A smaller deficit that day would help performance.</p>`:"")
   +`<h3>Timeline</h3>`+f.entries.map(e=>`<div class="ev${/session|snack|meal/i.test(e.label)&&!/During/.test(e.label)?" hot":""}"><time>${e.time}</time><div><b>${e.label}</b>${e.k?`<div class="mac">${e.k} kcal: P ${e.p} g, C ${e.c} g, F ${e.f} g</div>`:""}${e.note?`<p>${e.note}</p>`:""}</div></div>`).join("")
-  +(f.hyd.length?`<h3>Fluids</h3><p class="note" style="margin-top:0">${f.hyd.join(" ")}</p>`:"")+`</section>`;
+  +(f.hyd.length?`<h3>Fluids</h3><p class="note" style="margin-top:0">${f.hyd.join(" ")}</p>`:""));
  });
  $("planList").innerHTML=up.length?`<h2 style="margin:20px 4px 8px">Coming up</h2>`+html:html;
  $("foodList").innerHTML=food;
