@@ -147,8 +147,8 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 </main>
 
 <main id="v-data" hidden>
-<section>
-<h2>Garmin auto-sync</h2>
+<section class="day">
+<details><summary><span class="dh"><h2>Garmin auto-sync</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="dbody">
 <p class="note">Pulls the HRV, sleep, weight and activities that your nightly Garmin sync saved to GitHub. It runs each time you open the app.</p>
 <div class="grid">
 <div><label for="gsRepo">Data repo (owner/name)</label><input id="gsRepo" placeholder="paulwright-gif/recovery-fuel-data" autocomplete="off"></div>
@@ -156,18 +156,20 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 </div>
 <div class="btns"><button class="primary" id="gsGo">Save and sync now</button><button id="gsOff">Forget token</button></div>
 <p class="note" id="gsNote"></p>
+</div></details>
 </section>
-<section>
-<h2>Import</h2>
+<section class="day">
+<details><summary><span class="dh"><h2>Import</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="dbody">
 <div class="btns">
 <label class="btn">Cronometer CSV<input type="file" id="fN" accept=".csv,text/csv"></label>
 <label class="btn">Garmin HRV<input type="file" id="fH" accept=".csv,.json,text/csv,application/json"></label>
 <label class="btn">Garmin activities CSV<input type="file" id="fA" accept=".csv,text/csv"></label>
 </div>
 <p class="note">Cronometer: More, Account, Export Data, Daily Nutrition. Garmin activities: Garmin Connect on the web, Activities, Export CSV. Garmin HRV: a CSV with date and HRV columns, or the HRV JSON from your account data export. Imports add to what you have; the same day is overwritten.</p>
+</div></details>
 </section>
-<section>
-<h2>Enter a day by hand</h2>
+<section class="day">
+<details><summary><span class="dh"><h2>Enter a day by hand</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="dbody">
 <div class="grid">
 <div><label for="d">Date</label><input type="date" id="d"></div>
 <div><label for="h">HRV (ms)</label><input type="number" id="h" inputmode="decimal"></div>
@@ -178,9 +180,10 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 <div><label for="ff">Fat (g)</label><input type="number" id="ff" inputmode="decimal"></div>
 </div>
 <button class="primary" id="save">Save day</button>
+</div></details>
 </section>
-<section>
-<h2>Log a finished activity</h2>
+<section class="day">
+<details><summary><span class="dh"><h2>Log a finished activity</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="dbody">
 <div class="grid">
 <div><label for="ad">Date</label><input type="date" id="ad"></div>
 <div><label for="at">Start time</label><input type="time" id="at" value="07:00"></div>
@@ -190,16 +193,19 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 </div>
 <button class="primary" id="saveA">Save activity</button>
 <p class="note" id="actCount"></p>
+</div></details>
 </section>
-<section>
-<h2>Backup</h2>
+<section class="day">
+<details><summary><span class="dh"><h2>Backup</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="dbody">
 <p class="note">Data lives in this browser only. Copy a backup now and then, and paste it back here to restore it on another phone.</p>
 <textarea id="bk" aria-label="Backup text" placeholder="Backup text appears here. Paste a backup here to restore."></textarea>
 <div class="btns"><button id="bkCopy">Copy backup</button><button id="bkRestore">Restore from text</button></div>
+</div></details>
 </section>
-<section>
-<h2>Start over</h2>
+<section class="day">
+<details><summary><span class="dh"><h2>Start over</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="dbody">
 <div class="btns"><button id="demo">Load sample data</button><button id="clear">Clear all data</button></div>
+</div></details>
 </section>
 </main>
 
