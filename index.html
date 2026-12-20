@@ -70,6 +70,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 16px;font-size:.9rem;z-index:6;max-width:90%;text-align:center}
 .day details>summary{list-style:none;cursor:pointer}.day details>summary::-webkit-details-marker{display:none}.day .dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.day .dh h2{margin:0}.day .chev{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}.day .chev svg{width:16px;height:16px;transition:transform .15s}.day details[open] .chev svg{transform:rotate(180deg)}.day .tot{margin-top:10px}.tot.t3{grid-template-columns:repeat(3,1fr)}.day .dbody{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 .fold{cursor:default}.fold>h2{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0}.fold>h2::after{content:"";flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .15s}.fold.open>h2::after{transform:rotate(180deg)}.fold:not(.open)>:not(h2):not(.big):not(.keep){display:none}.fold>.big{margin-top:8px}#nutCard.fold:not(.open)>.row:nth-child(2){display:flex}#nutCard.fold:not(.open)>.bar:nth-child(3){display:block}.fold.open>h2{margin-bottom:8px}
+.sug{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:.9rem}.sug small{display:block;color:var(--mute);margin-top:2px}.ev .sug b{color:var(--f)}
 </style>
 </head>
 <body>
@@ -357,6 +358,54 @@ function sessionsOn(date,m,t){
 }
 const srcText=p=>p.src==="history"?`${p.n} past ${p.n===1?"session":"sessions"}`:p.src==="blend"?`${p.n} past ${p.n===1?"session":"sessions"} plus a MET estimate`:"MET estimate, no history yet";
 
+// Food suggestions: pick a meal idea for each timeline slot and size the portions to hit its P/C/F.
+const FOODS={ // per 100 g or ml: protein, carbs, fat; u = unit name and its weight
+ chicken:{n:"chicken breast (cooked)",p:31,c:0,f:3.6},salmon:{n:"salmon fillet",p:20,c:0,f:13},beef:{n:"5% beef mince",p:21,c:0,f:5},
+ tuna:{n:"tuna (tinned, drained)",p:25,c:0,f:1},egg:{n:"egg",p:12.5,c:0.7,f:10,u:"egg",g:60},yog:{n:"0% Greek yoghurt",p:10,c:4,f:0.4},
+ cott:{n:"cottage cheese",p:11,c:3.4,f:4.3},whey:{n:"whey protein",p:80,c:8,f:6,u:"scoop",g:30},milk:{n:"semi-skimmed milk",p:3.5,c:4.8,f:1.7,ml:1},
+ oats:{n:"oats",p:13,c:60,f:7},rice:{n:"rice (dry weight)",p:7,c:78,f:1},pasta:{n:"pasta (dry weight)",p:12,c:72,f:1.5},
+ potato:{n:"potatoes",p:2,c:17,f:0.1},bread:{n:"wholemeal bread",p:10,c:41,f:3,u:"slice",g:40},bagel:{n:"plain bagel",p:10,c:50,f:1.5,u:"bagel",g:85},
+ banana:{n:"banana",p:1.1,c:23,f:0.3,u:"banana",g:120},honey:{n:"honey",p:0.3,c:82,f:0},jam:{n:"jam",p:0.4,c:60,f:0},
+ gel:{n:"energy gel",p:0,c:55,f:0,u:"gel",g:40},drink:{n:"sports drink",p:0,c:6,f:0,ml:1},berries:{n:"berries",p:0.7,c:12,f:0.3},
+ oil:{n:"olive oil",p:0,c:0,f:100,ml:1},pb:{n:"peanut butter",p:25,c:20,f:50},avo:{n:"avocado",p:2,c:9,f:15},
+ almond:{n:"almonds",p:21,c:22,f:50},veg:{n:"green veg",p:2.8,c:7,f:0.4},cheese:{n:"cheddar",p:25,c:0.1,f:33}};
+const MEALS={ // ids to size; "id:g" is a fixed amount
+ "Breakfast":[["oats","yog","berries:80","pb"],["egg","bread","avo"],["yog","oats","whey","almond"]],
+ "Pre-session meal":[["bagel","jam","yog"],["rice","chicken"],["oats","banana","whey"]],
+ "Top-up snack":[["banana"],["bagel","jam"],["banana","honey"]],
+ "During the session":[["gel"],["drink"],["banana"]],
+ "Recovery meal":[["chicken","rice","veg:100"],["whey","banana","oats"],["tuna","bagel"]],
+ "Lunch":[["chicken","rice","veg:100","oil"],["tuna","bread","avo"],["salmon","potato","veg:100"]],
+ "Dinner":[["salmon","rice","veg:100"],["beef","pasta","veg:100","oil"],["chicken","potato","veg:100","oil"]],
+ "Evening snack":[["cott","almond"],["yog","pb"],["milk","whey"]]};
+function fitMeal(ids,t){ // kcal-weighted non-negative least squares by trying every subset
+ const fixed=[],vars=[];ids.forEach(x=>{const[k,g]=x.split(":");(g?fixed:vars).push({k,g:+g||0})});
+ let tp=t.p,tc=t.c,tf=t.f;fixed.forEach(o=>{const F=FOODS[o.k];tp-=F.p*o.g/100;tc-=F.c*o.g/100;tf-=F.f*o.g/100});
+ const W=[4,4,9],T=[tp,tc,tf],A=vars.map(o=>{const F=FOODS[o.k];return[F.p/100,F.c/100,F.f/100]});
+ let best=null;
+ for(let mask=1;mask<1<<vars.length;mask++){const idx=vars.map((_,i)=>i).filter(i=>mask>>i&1),n=idx.length;
+  const M=[...Array(n)].map(()=>Array(n).fill(0)),b=Array(n).fill(0);
+  idx.forEach((i,r)=>{idx.forEach((j,c)=>{for(let m=0;m<3;m++)M[r][c]+=W[m]*W[m]*A[i][m]*A[j][m]});for(let m=0;m<3;m++)b[r]+=W[m]*W[m]*A[i][m]*T[m]});
+  for(let r=0;r<n;r++)M[r][r]+=1e-6;
+  // Gaussian elimination
+  const x=b.slice(),Q=M.map(r=>r.slice());let ok=true;
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(Q[r][c])>Math.abs(Q[p][c]))p=r;if(Math.abs(Q[p][c])<1e-12){ok=false;break}
+   [Q[c],Q[p]]=[Q[p],Q[c]];[x[c],x[p]]=[x[p],x[c]];for(let r=0;r<n;r++)if(r!==c){const f=Q[r][c]/Q[c][c];for(let k=c;k<n;k++)Q[r][k]-=f*Q[c][k];x[r]-=f*x[c]}}
+  if(!ok)continue;const g=x.map((v,r)=>v/Q[r][r]);if(g.some(v=>v<0))continue;
+  const sol=vars.map(()=>0);idx.forEach((i,r)=>sol[i]=g[r]);
+  const err=[0,1,2].reduce((e,m)=>e+(W[m]*(vars.reduce((s,_,i)=>s+A[i][m]*sol[i],0)-T[m]))**2,0);
+  if(!best||err<best.err)best={err,sol}}
+ const items=[...vars.map((o,i)=>({k:o.k,g:best?best.sol[i]:0})),...fixed.map(o=>({k:o.k,g:o.g}))].map(o=>{const F=FOODS[o.k];
+  let g=o.g,label;if(F.u){const u=Math.round(g/F.g*2)/2;g=u*F.g;label=u>0?(F.n.endsWith(F.u)?`${u} ${F.n}${u>1?"s":""}`:`${u} ${F.u}${u>1?"s":""} of ${F.n}`):""}else{g=Math.round(g/5)*5;label=g>0?`${g} ${F.ml?"ml":"g"}`:""}
+  return{k:o.k,g,label}}).filter(o=>o.g>0);
+ const tot=items.reduce((a,o)=>{const F=FOODS[o.k];a.p+=F.p*o.g/100;a.c+=F.c*o.g/100;a.f+=F.f*o.g/100;return a},{p:0,c:0,f:0});
+ return{items,p:Math.round(tot.p),c:Math.round(tot.c),f:Math.round(tot.f),k:Math.round(4*tot.p+4*tot.c+9*tot.f)}}
+const swaps={};
+function suggestHtml(e,d,i){const opts=MEALS[e.label];if(!opts||!e.k)return"";
+ const key=d+"|"+i,seed=(new Date(d+"T12:00:00").getDay()+(swaps[key]||0))%opts.length,r=fitMeal(opts[seed],e);
+ if(!r.items.length)return"";
+ return `<div class="sug"><div><b>Try:</b> ${r.items.map(o=>FOODS[o.k].u?o.label:`${o.label} ${FOODS[o.k].n}`).join(", ")}<small>Gives about ${r.k} kcal: P ${r.p} g, C ${r.c} g, F ${r.f} g</small></div><button class="x" data-swap="${key}" aria-label="Show another idea">Swap</button></div>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-swap]");if(!b)return;const k=b.getAttribute("data-swap");swaps[k]=(swaps[k]||0)+1;render()});
 document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>x.classList.add("fold"));
 document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)h.parentElement.classList.toggle("open")});
 const openDays=new Set();
@@ -426,7 +475,7 @@ function render(){
   +`<p class="note">Maintenance ${r0(m.base)} + training ${r0(f.exK)} \u2212 deficit ${r0(def)}. Carbs ${f.gkg} g/kg, protein ${(f.protein/m.kg).toFixed(1)} g/kg.</p>`
   +(f.floored?`<p class="warnbox">The deficit would drop you below a safe minimum, so the target is held at ${r0(f.total)} kcal.</p>`:"")
   +(f.low?`<p class="warnbox">At this calorie target carbs fall short of the ${f.want} g/kg this session calls for. A smaller deficit that day would help performance.</p>`:"")
-  +`<h3>Timeline</h3>`+f.entries.map(e=>`<div class="ev${/session|snack|meal/i.test(e.label)&&!/During/.test(e.label)?" hot":""}"><time>${e.time}</time><div><b>${e.label}</b>${e.k?`<div class="mac">${e.k} kcal: P ${e.p} g, C ${e.c} g, F ${e.f} g</div>`:""}${e.note?`<p>${e.note}</p>`:""}</div></div>`).join("")
+  +`<h3>Timeline</h3>`+f.entries.map((e,ei)=>`<div class="ev${/session|snack|meal/i.test(e.label)&&!/During/.test(e.label)?" hot":""}"><time>${e.time}</time><div><b>${e.label}</b>${e.k?`<div class="mac">${e.k} kcal: P ${e.p} g, C ${e.c} g, F ${e.f} g</div>`:""}${e.note?`<p>${e.note}</p>`:""}${suggestHtml(e,d,ei)}</div></div>`).join("")
   +(f.hyd.length?`<h3>Fluids</h3><p class="note" style="margin-top:0">${f.hyd.join(" ")}</p>`:""));
  });
  $("planList").innerHTML=`<h2 style="margin:20px 4px 8px">Next 7 days</h2>`+html;
