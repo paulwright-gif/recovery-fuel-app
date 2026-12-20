@@ -531,7 +531,7 @@ $("sd").value=addDays(today(),1);$("d").value=today();$("ad").value=today();
 const GS="recovery-fuel-sync";
 const gsGet=()=>{try{return JSON.parse(localStorage.getItem(GS))||{}}catch(e){return{}}};
 const gsSet=o=>{try{localStorage.setItem(GS,JSON.stringify(o))}catch(e){}};
-function gsShow(){const c=gsGet();$("gsRepo").value=c.repo||"";$("gsTok").value=c.tok?"\u2022".repeat(12):"";
+function gsShow(){const c=gsGet();$("gsRepo").value=c.repo||"paulwright-gif/recovery-fuel-data";$("gsTok").value=c.tok?"\u2022".repeat(12):"";
  $("gsNote").textContent=!c.tok?"Not set up yet.":c.last?`Last synced ${new Date(c.last).toLocaleString()}${c.upd?`, Garmin data from ${fmt(c.upd)}`:""}.${c.rep?" "+c.rep:""}`:"Set up, not synced yet."}
 async function gsSync(quiet){const c=gsGet();if(!c.repo||!c.tok)return quiet||say("Add the repo and token first.");
  try{const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/data.json`,{headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github.raw+json","X-GitHub-Api-Version":"2022-11-28"},cache:"no-store"});
