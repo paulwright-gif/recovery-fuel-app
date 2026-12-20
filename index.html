@@ -75,6 +75,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .light{display:flex;align-items:center;gap:12px;margin:8px 0}.lamp{width:22px;height:22px;border-radius:50%;flex:none}.light small{display:block;color:var(--mute);font-size:.85rem}
 .fast{margin:8px 0 0;font-size:.9rem;color:var(--mute)}.fast b{color:var(--hrv)}
 .hist{margin-top:20px}.hist .dbody>.day{background:var(--bg)}
+.alarm{display:inline-block;margin-top:8px;padding:6px 12px;border:1px solid var(--hrv);border-radius:99px;color:var(--hrv);text-decoration:none;font-size:.85rem;font-weight:600}
 </style>
 </head>
 <body>
@@ -444,6 +445,12 @@ function fitMeal(ids,t){ // kcal-weighted non-negative least squares by trying e
  const tot=items.reduce((a,o)=>{const F=FOODS[o.k];a.p+=F.p*o.g/100;a.c+=F.c*o.g/100;a.f+=F.f*o.g/100;return a},{p:0,c:0,f:0});
  return{items,p:Math.round(tot.p),c:Math.round(tot.c),f:Math.round(tot.f),k:Math.round(4*tot.p+4*tot.c+9*tot.f)}}
 const swaps={};
+// Android Clock alarm for a meal in the next 24 hours. Chrome hands the intent to the Clock app with the time and label filled in.
+function alarmBtn(e,d){const at=new Date(d+"T00:00:00");at.setMinutes(at.getMinutes()+e.t);const ms=at-Date.now();
+ if(ms<=60000||ms>864e5||!/Android/i.test(navigator.userAgent||""))return"";
+ const h=at.getHours(),mi=at.getMinutes(),msg=`Planit: ${e.label}${e.k?` (${e.k} kcal)`:""}`;
+ const href=`intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${h};i.android.intent.extra.alarm.MINUTES=${mi};S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(msg)};B.android.intent.extra.alarm.SKIP_UI=false;end`;
+ return `<a class="alarm" href="${href}">\u23f0 Set alarm for ${hm(e.t)}</a>`}
 const MF_SLOTS={"Breakfast":"Breakfast","Pre-session meal":"Pre-session","Top-up snack":"Snack","During the session":"During","Recovery meal":"Recovery","Lunch":"Lunch","Dinner":"Dinner","Evening snack":"Snack"};
 const MF_TAGS=["Breakfast","Lunch","Dinner","Snack","Pre-session","During","Recovery"];
 function mfSync(){(S.myFoods||[]).forEach(m=>{FOODS["u_"+m.id]={n:m.name,p:m.p,c:m.c,f:m.f,mine:true}})}
@@ -572,7 +579,7 @@ function render(){if(typeof mfRender==="function"&&$("mfList"))mfRender();
   +`<p class="note">Maintenance ${r0(m.base)} + training ${r0(f.exK)} \u2212 deficit ${r0(def)}. Carbs ${f.gkg} g/kg, protein ${(f.protein/m.kg).toFixed(1)} g/kg.</p>`
   +(f.floored?`<p class="warnbox">The deficit would drop you below a safe minimum, so the target is held at ${r0(f.total)} kcal.</p>`:"")
   +(f.low?`<p class="warnbox">At this calorie target carbs fall short of the ${f.want} g/kg this session calls for. A smaller deficit that day would help performance.</p>`:"")
-  +`<h3>Timeline</h3>`+f.entries.map((e,ei)=>`<div class="ev${/session|snack|meal/i.test(e.label)&&!/During/.test(e.label)?" hot":""}"><time>${e.time}</time><div><b>${e.label}</b>${e.k?`<div class="mac">${e.k} kcal: P ${e.p} g, C ${e.c} g, F ${e.f} g</div>`:""}${e.note?`<p>${e.note}</p>`:""}${suggestHtml(e,d,ei)}</div></div>`).join("")
+  +`<h3>Timeline</h3>`+f.entries.map((e,ei)=>`<div class="ev${/session|snack|meal/i.test(e.label)&&!/During/.test(e.label)?" hot":""}"><time>${e.time}</time><div><b>${e.label}</b>${e.k?`<div class="mac">${e.k} kcal: P ${e.p} g, C ${e.c} g, F ${e.f} g</div>`:""}${e.note?`<p>${e.note}</p>`:""}${suggestHtml(e,d,ei)}${alarmBtn(e,d)}</div></div>`).join("")
   +(f.hyd.length?`<h3>Fluids</h3><p class="note" style="margin-top:0">${f.hyd.join(" ")}</p>`:""),tot+fastLine);
  });
  // History: most recent first, up to 90 days, only days with something logged
