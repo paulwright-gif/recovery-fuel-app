@@ -69,6 +69,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .wk:first-child{border-top:0}.wk>b{padding-top:12px}.wk .empty{display:block;padding-top:12px;margin:0}
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 16px;font-size:.9rem;z-index:6;max-width:90%;text-align:center}
 .day details>summary{list-style:none;cursor:pointer}.day details>summary::-webkit-details-marker{display:none}.day .dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.day .dh h2{margin:0}.day .chev{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}.day .chev svg{width:16px;height:16px;transition:transform .15s}.day details[open] .chev svg{transform:rotate(180deg)}.day .tot{margin-top:10px}.tot.t3{grid-template-columns:repeat(3,1fr)}.day .dbody{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.fold{cursor:default}.fold>h2{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0}.fold>h2::after{content:"";flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .15s}.fold.open>h2::after{transform:rotate(180deg)}.fold:not(.open)>:not(h2):not(.big):not(.keep){display:none}.fold>.big{margin-top:8px}#nutCard.fold:not(.open)>.row:nth-child(2){display:flex}#nutCard.fold:not(.open)>.bar:nth-child(3){display:block}.fold.open>h2{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -356,6 +357,8 @@ function sessionsOn(date,m,t){
 }
 const srcText=p=>p.src==="history"?`${p.n} past ${p.n===1?"session":"sessions"}`:p.src==="blend"?`${p.n} past ${p.n===1?"session":"sessions"} plus a MET estimate`:"MET estimate, no history yet";
 
+document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>x.classList.add("fold"));
+document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)h.parentElement.classList.toggle("open")});
 const openDays=new Set();
 document.addEventListener("toggle",e=>{const k=e.target.getAttribute&&e.target.getAttribute("data-k");if(!k)return;e.target.open?openDays.add(k):openDays.delete(k)},true);
 function render(){
