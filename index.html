@@ -101,9 +101,10 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 </main>
 
 <main id="v-balance" hidden>
-<section id="balCard"></section>
-<section id="wtCard"></section>
+<div id="wTiles" class="tiles"></div>
+<section id="balCard" hidden></section>
 <section><h2>Weight forecast</h2><div id="fcLight" class="keep"></div><div id="fcChart"></div><div class="legend" id="fcLegend"></div><h3>Actual vs calculated</h3><div id="fcVar"></div><div id="fcTable"></div></section>
+<section id="wtCard"></section>
 <section id="lastDays"></section>
 <section>
 <h2>Goal and profile</h2>
@@ -518,7 +519,20 @@ function renderGDay(t){const D=S.daily||{},SL=S.sleep||{},g=D[t],y=D[addDays(t,-
  $("gDay").innerHTML=`<h2>Garmin today</h2>`
   +`<div class="tot t3 keep"><div><b>${v(g&&g.rest)}</b><small>resting kcal</small></div><div><b style="color:var(--hrv)">${v(g&&g.active)}</b><small>active kcal</small></div><div><b>${v(g&&g.steps)}</b><small>steps</small></div>`
   +`<div><b style="color:var(--p)">${v(g&&g.rhr)}</b><small>resting HR</small></div><div><b>${sl&&sl.h?sl.h.toFixed(1):"\u2013"}</b><small>sleep h</small></div><div><b style="color:var(--f)">${v(sl&&sl.score)}</b><small>sleep score</small></div></div>`}
-function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList"))mfRender();
+function last7(t,m){const d7=[];for(let k=1;k<=7;k++){const d=addDays(t,-k),nu=S.nut[d];if(nu){const gd=(S.daily||{})[d];d7.push({in:nu.k,out:gd&&gd.kcal!=null?gd.kcal:m.base+exOn(S,d),g:!!(gd&&gd.kcal!=null)})}}return d7}
+function renderWTiles(t,m){const wk=sortedKeys(S.w),wl=wk.length?wk[wk.length-1]:null;
+ const tile=(lab,val,unit,sub,c)=>`<div class="tile${tileOpen.has(lab)?" open":""}" data-tile="${lab}" role="button" tabindex="0" aria-expanded="${tileOpen.has(lab)}"><span class="tchev" aria-hidden="true"></span><small class="lab">${lab}</small><b style="${c?`color:${c}`:""}">${val}<i>${unit}</i></b><small>${sub}</small></div>`;
+ // actual 7-day change: latest weigh-in against the one closest to a week earlier (3 to 11 days back)
+ let ch=null,ref=null;if(wl){const target=addDays(wl,-7),cands=wk.filter(k=>{const g=daysBetween(k,wl);return g>=3&&g<=11});
+  if(cands.length){ref=cands.reduce((a,b)=>Math.abs(daysBetween(a,target))<=Math.abs(daysBetween(b,target))?a:b);ch=S.w[wl]-S.w[ref]}}
+ const d7=last7(t,m),w7=d7.length?sum(d7.map(x=>x.out-x.in)):null;
+ const col=v=>v===null?"":v>=0?"var(--f)":"var(--p)";
+ $("wTiles").innerHTML=
+  tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
+ +tile("7d weight loss",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","kg",ch!==null?`${fmt(ref)} to ${fmt(wl)} on the scale`:"Needs weigh-ins about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")
+ +`<div aria-hidden="true"></div>`
+ +tile("7d mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?`From a ${sgn(w7)} kcal deficit over ${d7.length} logged days`:"Needs logged food",col(w7))}
+function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
  // Today: HRV
@@ -548,7 +562,7 @@ function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList
   const tg=fuelDay(m.kg,m.base,m.bmr,sessionsOn(t,m,t),def).total;
   const wkk=sortedKeys(S.w),wl=wkk.length?wkk[wkk.length-1]:null;
   const hd=hk.length?hk[hk.length-1]:null,hv=hd?S.hrv[hd]:null,hp=hd?hk.filter(k=>k<hd).slice(-7).map(k=>S.hrv[k]):[],hpc=hp.length>=3?Math.round((hv-avg(hp))/avg(hp)*100):null;
-  const d7=[];for(let k=1;k<=7;k++){const d=addDays(t,-k),nu=S.nut[d];if(nu){const gd=(S.daily||{})[d];d7.push({in:nu.k,out:gd&&gd.kcal!=null?gd.kcal:m.base+exOn(S,d),g:!!(gd&&gd.kcal!=null)})}}
+  const d7=last7(t,m);
   const in7=d7.length?sum(d7.map(x=>x.in)):null,out7=d7.length?sum(d7.map(x=>x.out)):null,w7=d7.length?out7-in7:null,n7=d7.length,ng=d7.filter(x=>x.g).length;
   const col=v=>v===null?"":v>=0?"var(--f)":"var(--p)";
   const hl=hk.filter(k=>k<=t&&daysBetween(k,t)<7).map(k=>S.hrv[k]),hb=hk.filter(k=>daysBetween(k,t)>=7&&daysBetween(k,t)<14).map(k=>S.hrv[k]);
@@ -579,7 +593,7 @@ function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList
   +(curDef!==null&&curDef>.25*m.tdee?`<p class="warnbox">That deficit is over 25% of maintenance. Expect harder training and slower recovery.</p>`:"")
   +flag.map(x=>`<p class="note">${x}</p>`).join("");
  const tr=m.tr;
- $("wtCard").innerHTML=`<h2>Weight</h2>`+(tr?`<div class="big">${tr.kg.toFixed(1)}<small>kg trend</small></div>${tr.slope!==null?`<span class="pill">${tr.slope*7>0?"+":"\u2212"}${Math.abs(tr.slope*7).toFixed(2)} kg a week over 4 weeks</span>`:`<span class="pill">Need 4 weigh-ins over 10 days for a trend</span>`}`:'<p class="empty">No weights yet.</p>')
+ $("wtCard").innerHTML=`<h2>Add a weight</h2>`
   +`<div class="grid"><div><label for="wd">Date</label><input type="date" id="wd"></div><div><label for="wv">Weight (kg)</label><input type="number" id="wv" inputmode="decimal" step="0.1"></div></div><button class="primary" id="addW">Add weight</button>`;
  $("wd").value=t;
  if(wk.length){
