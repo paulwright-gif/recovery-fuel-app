@@ -579,7 +579,7 @@ function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(
   +tile("7d kCal out",out7!==null?r0(out7):"\u2013","",out7!==null?`Same ${n7} days, ${r0(out7/n7)} a day${ng<n7?` (${n7-ng} estimated)`:" (Garmin)"}`:"Needs logged food")
   +tile("kCal deficit",dft!==null?sgn(-dft):"\u2013","",dft===null?"Today so far":dft>=0?"Deficit so far":"Surplus so far",col(dft))
   +tile("7d kCal deficit",w7!==null?sgn(-w7):"\u2013","",w7!==null?`${n7} logged days, ${sgn(-w7/n7)} a day`:"Needs logged food",col(w7))
-  +tile("Mass deficit",dft!==null?(dft>=0?"\u2212":"+")+Math.abs(Math.round(dft/KCAL_KG*1000)):"\u2013","g","Equivalent body mass",col(dft))
+  +tile("Mass deficit",dft!==null?(dft>=0?"\u2212":"+")+Math.abs(dft/KCAL_KG).toFixed(2):"\u2013","kg","Equivalent body mass",col(dft))
   +tile("7d mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?"Equivalent body mass":"Needs logged food",col(w7))
   +tile("HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)")
   +tile("7d HRV",h7!==null?Math.round(h7):"\u2013","ms",h7!==null?`Average of ${h7n} nights${h7p!==null?`, ${h7p>0?"+":""}${h7p}% vs the 7 before`:""}`:"No HRV yet",h7p!==null&&h7p<=-10?"var(--warn)":"var(--hrv)");
