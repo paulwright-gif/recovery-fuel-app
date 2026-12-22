@@ -507,14 +507,15 @@ document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)
 const openDays=new Set();let histN=14;
 document.addEventListener("click",e=>{if(e.target.closest("[data-histmore]")){histN=Math.min(90,histN+14);render()}});
 document.addEventListener("toggle",e=>{const k=e.target.getAttribute&&e.target.getAttribute("data-k");if(!k)return;e.target.open?openDays.add(k):openDays.delete(k)},true);
-function renderGDay(t){const dk=sortedKeys(S.daily||{}).filter(k=>k<=t),sk=sortedKeys(S.sleep||{}).filter(k=>k<=t);
- if(!dk.length&&!sk.length){$("gDay").innerHTML='<h2>Garmin day</h2><p class="empty">Calories, steps, resting heart rate and sleep appear here after the next Garmin sync.</p>';return}
- const prev=dk.filter(k=>k<t),d=prev.length?prev[prev.length-1]:dk[dk.length-1],g=d?S.daily[d]:{},sd=sk[sk.length-1],sl=sd?S.sleep[sd]:null;
+function renderGDay(t){const D=S.daily||{},SL=S.sleep||{},g=D[t],y=D[addDays(t,-1)],sl=SL[t]||SL[sortedKeys(SL).filter(k=>k<=t).pop()];
  const v=x=>x==null?"\u2013":Math.round(x).toLocaleString();
- $("gDay").innerHTML=`<h2>Garmin, ${d?(d===addDays(t,-1)?"yesterday":fmt(d)):"sleep"}</h2>`+(g&&g.kcal!=null?`<div class="big">${v(g.kcal)}<small>kcal burned</small></div>`:"")
+ if(!g&&!y&&!sl){$("gDay").innerHTML='<h2>Garmin today</h2><p class="empty">Calories, steps, resting heart rate and sleep appear here after the next Garmin sync.</p>';return}
+ const at=gsGet().synced,asOf=at?new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):null;
+ $("gDay").innerHTML=`<h2>Garmin today</h2>`+(g&&g.kcal!=null?`<div class="big">${v(g.kcal)}<small>kcal burned so far</small></div>`:`<div class="big">\u2013<small>no data for today yet</small></div>`)
   +`<div class="tot t3 keep"><div><b>${v(g&&g.rest)}</b><small>resting kcal</small></div><div><b style="color:var(--hrv)">${v(g&&g.active)}</b><small>active kcal</small></div><div><b>${v(g&&g.steps)}</b><small>steps</small></div>`
   +`<div><b style="color:var(--p)">${v(g&&g.rhr)}</b><small>resting HR</small></div><div><b>${sl&&sl.h?sl.h.toFixed(1):"\u2013"}</b><small>sleep h</small></div><div><b style="color:var(--f)">${v(sl&&sl.score)}</b><small>sleep score</small></div></div>`
-  +(sd?`<p class="note">Sleep is the night ending ${sd===t?"this morning":fmt(sd)}. Garmin syncs each morning at 07:15, so the day shown is the last full day.</p>`:"")}
+  +(y?`<p class="note">Yesterday: ${v(y.kcal)} kcal burned (${v(y.rest)} resting, ${v(y.active)} active), ${v(y.steps)} steps, resting HR ${v(y.rhr)}.</p>`:"")
+  +`<p class="note">${asOf&&at.slice(0,10)===t?`Garmin data as of ${asOf}. `:""}Updates hourly; the app pulls the latest each time you open it.</p>`}
 function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
@@ -709,6 +710,7 @@ $("clear").onclick=()=>{const b=$("clear");if(!armed){armed=true;b.textContent="
  S=blank();save();armed=false;b.textContent="Clear all data";render();say("All data cleared.")};
 $("demo").onclick=()=>{const t=today();
  S.prof={sex:"m",age:36,h:178,set:true};S.goal={kg:78,def:500};S.sample=true;
+ S.daily=S.daily||{};S.daily[t]={kcal:1650,rest:1180,active:470,steps:6120,rhr:52};S.sleep=S.sleep||{};S.sleep[t]={h:7.4,score:82};
  for(let i=35;i>=1;i--){const d=addDays(t,-i);
   S.hrv[d]=Math.round(58+7*Math.sin(i/3)+((i*7)%5)-2);
   S.daily=S.daily||{};S.sleep=S.sleep||{};const act=380+((i*97)%420);S.daily[d]={kcal:1890+act,rest:1890,active:act,steps:6500+((i*1531)%7000),rhr:50+(i%5)};S.sleep[addDays(d,1)]={h:Math.round((6.6+((i*13)%15)/10)*100)/100,score:68+((i*11)%25)};
@@ -744,7 +746,7 @@ async function gsSync(quiet){const c=gsGet();if(!c.repo||!c.tok)return quiet||sa
    const dup=S.ex.some(x=>x.date===a.date&&x.time===a.time&&Math.abs(x.mins-a.mins)<=1);if(dup)return;
    S.ex.push({id:a.id,date:a.date,time:a.time||"12:00",type:mapType(a.type+" "+(a.name||"")),mins:a.mins,kcal:a.kcal,hr:a.hr??null});na++});
   save();render();const rep=Object.entries(g.report||{}).filter(([k,v])=>/error/.test(v)).map(([k])=>k);
-  gsSet(Object.assign(c,{last:Date.now(),upd:g.updated,rep:rep.length?"Garmin didn\u2019t return: "+rep.join(", ")+".":""}));gsShow();
+  gsSet(Object.assign(c,{last:Date.now(),upd:g.updated,synced:g.synced||null,rep:rep.length?"Garmin didn\u2019t return: "+rep.join(", ")+".":""}));renderGDay(today());gsShow();
   if(!quiet||nh||na||nn)say(`Synced: ${nh} new HRV nights, ${na} new activities${nn?`, ${nn} days of Cronometer food`:""}.`)}
  catch(e){gsShow();if(!quiet)say(e.message||"Sync failed.");else $("gsNote").textContent="Last sync failed: "+(e.message||"network error")}}
 $("gsGo").onclick=()=>{const c=gsGet(),repo=$("gsRepo").value.trim().replace(/^https:\/\/github.com\//,"").replace(/\/$/,""),t=$("gsTok").value.trim();
