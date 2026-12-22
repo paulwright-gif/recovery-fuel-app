@@ -76,6 +76,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .fast{margin:8px 0 0;font-size:.9rem;color:var(--mute)}.fast b{color:var(--hrv)}
 .hist{margin-top:20px}.hist .dbody>.day{background:var(--bg)}
 .alarm{display:inline-block;margin-top:8px;padding:6px 12px;border:1px solid var(--hrv);border-radius:99px;color:var(--hrv);text-decoration:none;font-size:.85rem;font-weight:600}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}.tile .lab{display:block;color:var(--mute);font-size:.8rem;font-weight:600}.tile b{display:block;font-size:1.9rem;font-weight:800;line-height:1.15;margin:4px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile b i{font-style:normal;font-size:.9rem;font-weight:600;margin-left:3px;color:var(--mute)}.tile>small:last-child{display:block;color:var(--mute);font-size:.78rem;line-height:1.3}
 </style>
 </head>
 <body>
@@ -89,10 +90,11 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 <div id="topPad"></div>
 
 <main id="v-today">
-<section id="hrvCard"></section>
+<div id="tiles" class="tiles"></div>
+<section id="hrvCard" hidden></section>
 <section id="gDay"></section>
 <section id="nutCard"></section>
-<section id="yCard"></section>
+<section id="yCard" hidden></section>
 <section><h2>HRV, last 14 nights</h2><div id="hrvChart"></div></section>
 <section><h2>Calories, last 14 days</h2><div id="kcalChart"></div></section>
 </main>
@@ -542,6 +544,23 @@ function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList
    $("yCard").innerHTML=`<h2>Energy balance, today so far</h2><div class="big" style="color:${bal>=0?"var(--f)":"var(--p)"}">${sgn(bal)}<small>kcal ${bal>=0?"deficit":"surplus"}</small></div><span class="pill">Burned ${r0(burnT)} (Garmin)</span><span class="pill">Ate ${r0(ateT)}${nt?"":" (nothing logged yet)"}</span>`+extra+`<p class="note">Both numbers keep moving until the day ends: burn rises with every hour, and food lands when Cronometer syncs.</p>`}
   else if(y)$("yCard").innerHTML=`<h2>Energy balance</h2><div class="big" style="color:${y.bal>=0?"var(--f)":"var(--p)"}">${sgn(y.bal)}<small>kcal on ${fmt(y.date)}</small></div><span class="pill">${y.bal>=0?"Deficit":"Surplus"}: burned ${r0(y.burn)}, ate ${r0(y.eaten)}</span>`+(a!==null?`<span class="pill">7-day average ${sgn(a)} kcal</span>`:"")+`<p class="note">Today's live balance appears once Garmin has synced today's calories.</p>`;
   else $("yCard").innerHTML='<h2>Energy balance</h2><p class="empty">Log a full day of food to see your deficit.</p>'}
+ {const gt=(S.daily||{})[t],nt=S.nut[t],kin=nt?nt.k:null,kout=gt&&gt.kcal!=null?gt.kcal:null,dft=kin!==null||kout!==null?(kout||0)-(kin||0):null;
+  const tg=fuelDay(m.kg,m.base,m.bmr,sessionsOn(t,m,t),def).total;
+  const wkk=sortedKeys(S.w),wl=wkk.length?wkk[wkk.length-1]:null;
+  const hd=hk.length?hk[hk.length-1]:null,hv=hd?S.hrv[hd]:null,hp=hd?hk.filter(k=>k<hd).slice(-7).map(k=>S.hrv[k]):[],hpc=hp.length>=3?Math.round((hv-avg(hp))/avg(hp)*100):null;
+  const w7=b7.length?sum(b7.map(x=>x.bal)):null;
+  const col=v=>v===null?"":v>=0?"var(--f)":"var(--p)";
+  const tile=(lab,val,unit,sub,c)=>`<div class="tile"><small class="lab">${lab}</small><b style="${c?`color:${c}`:""}">${val}<i>${unit}</i></b><small>${sub}</small></div>`;
+  $("tiles").innerHTML=
+   tile("kCal in",(kin!==null?r0(kin):"\u2013"),"",`Fuel today, target ${r0(tg)}`)
+  +tile("kCal out",kout!==null?r0(kout):"\u2013","",kout!==null?"Burned so far (Garmin)":"Waiting for Garmin")
+  +tile("kCal deficit",dft!==null?sgn(dft):"\u2013","",dft===null?"Today so far":dft>=0?"Deficit so far":"Surplus so far",col(dft))
+  +tile("Mass deficit",dft!==null?(dft>=0?"\u2212":"+")+Math.abs(Math.round(dft/KCAL_KG*1000)):"\u2013","g","Equivalent body mass",col(dft))
+  +tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
+  +tile("HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)")
+  +tile("7-day deficit",w7!==null?sgn(w7):"\u2013","kcal",w7!==null?`${b7.length} logged days, ${sgn(w7/b7.length)} a day`:"Needs logged food",col(w7))
+  +tile("7-day mass",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?"Equivalent body mass":"Needs logged food",col(w7));
+ }
  // Balance tab
  const useDays=b14.length>=3?b14:null,curDef=useDays?avg(useDays.map(x=>x.bal)):null;
  const wk=sortedKeys(S.w),flag=[];
