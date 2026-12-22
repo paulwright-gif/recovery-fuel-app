@@ -108,9 +108,12 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 <section id="lastDays"></section>
 <section>
 <h2>Goal and profile</h2>
+<h3>Planned deficit</h3>
+<div class="grid"><div><label for="gd">Kcal a day</label><input type="number" id="gd" inputmode="numeric" step="50"></div><div id="gdInfo" class="note" style="align-self:end"></div></div>
+<div class="btns"><button data-gdp="250">250</button><button data-gdp="500">500</button><button data-gdp="750">750</button><button data-gdp="1000">1,000</button></div>
+<h3>Goal and profile</h3>
 <div class="grid">
 <div><label for="gk">Goal weight (kg)</label><input type="number" id="gk" inputmode="decimal" step="0.1"></div>
-<div><label for="gd">Daily deficit (kcal)</label><input type="number" id="gd" inputmode="numeric"></div>
 <div><label for="ps">Sex</label><select id="ps"><option value="m">Male</option><option value="f">Female</option></select></div>
 <div><label for="pa">Age</label><input type="number" id="pa" inputmode="numeric"></div>
 <div><label for="ph">Height (cm)</label><input type="number" id="ph" inputmode="numeric"></div>
@@ -508,6 +511,9 @@ document.addEventListener("change",e=>{const t=e.target.getAttribute&&e.target.g
 document.addEventListener("click",e=>{const b=e.target.closest("[data-swap]");if(!b)return;const k=b.getAttribute("data-swap");swaps[k]=(swaps[k]||0)+1;render()});
 document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>{if(x.id!=="gDay")x.classList.add("fold")});
 document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)h.parentElement.classList.toggle("open")});
+const gdInfo=()=>{const v=num($("gd").value)||0;$("gdInfo").textContent=`About ${(v*7/KCAL_KG).toFixed(2)} kg a week`};
+document.addEventListener("input",e=>{if(e.target.id==="gd")gdInfo()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-gdp]");if(!b)return;$("gd").value=b.getAttribute("data-gdp");gdInfo();$("saveP").click()});
 const openDays=new Set();const tileOpen=new Set();
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tile]");if(!t)return;const k=t.getAttribute("data-tile");tileOpen.has(k)?tileOpen.delete(k):tileOpen.add(k);t.classList.toggle("open");t.setAttribute("aria-expanded",t.classList.contains("open"))});let histN=14;
 document.addEventListener("click",e=>{if(e.target.closest("[data-histmore]")){histN=Math.min(90,histN+14);render()}});
@@ -530,7 +536,7 @@ function renderWTiles(t,m){const wk=sortedKeys(S.w),wl=wk.length?wk[wk.length-1]
  $("wTiles").innerHTML=
   tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
  +tile("7d weight loss",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","kg",ch!==null?`${fmt(ref)} to ${fmt(wl)} on the scale`:"Needs weigh-ins about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")
- +`<div aria-hidden="true"></div>`
+ +tile("Planned deficit",sgn(S.goal.def||0),"kcal",`A day, so ${sgn((S.goal.def||0)*7)} kcal or ${((S.goal.def||0)*7/KCAL_KG).toFixed(2)} kg a week. Change it in Goal and profile.`,"var(--f)")
  +tile("7d mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?`From a ${sgn(w7)} kcal deficit over ${d7.length} logged days`:"Needs logged food",col(w7))}
 function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
@@ -609,7 +615,7 @@ function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(
   $("fcTable").innerHTML=`<table class="tbl"><tr><th>In</th><th>Target</th>${curDef!==null?"<th>Current pace</th>":""}</tr>`+[4,8,12].map(w=>`<tr><td>${w} weeks</td><td>${wt(w*7,def)} kg</td>${curDef!==null?`<td>${wt(w*7,curDef)} kg</td>`:""}</tr>`).join("")+`</table>`+eta+`<p class="note">Uses 7,700 kcal per kg of body weight. Water and glycogen shifts can move the scale 1 to 2 kg either way, so judge by the trend, not a single day.</p>`;
  }else{$("fcChart").innerHTML='<p class="empty">Add a weight above to see the forecast.</p>';$("fcLegend").innerHTML="";$("fcLight").innerHTML=lightWait(t);$("fcVar").innerHTML="";$("fcTable").innerHTML=""}
  $("lastDays").innerHTML=`<h2>Recent days</h2>`+(b14.length?`<table class="tbl"><tr><th>Day</th><th>Ate</th><th>Burned</th><th>Deficit</th></tr>`+b14.slice(0,7).map(x=>`<tr><td>${fmt(x.date)}</td><td>${r0(x.eaten)}</td><td>${r0(x.burn)}</td><td>${sgn(x.bal)}</td></tr>`).join("")+`</table>`:'<p class="empty">No finished days with food logged yet.</p>');
- $("gk").value=S.goal.kg??"";$("gd").value=S.goal.def;$("ps").value=S.prof.sex;$("pa").value=S.prof.age;$("ph").value=S.prof.h;
+ $("gk").value=S.goal.kg??"";$("gd").value=S.goal.def;gdInfo();$("ps").value=S.prof.sex;$("pa").value=S.prof.age;$("ph").value=S.prof.h;
  // Plan tab
  const days7=[...Array(7)].map((_,i)=>addDays(t,i));
  const up=days7.filter(d=>sessionsOn(d,m,t).length);
