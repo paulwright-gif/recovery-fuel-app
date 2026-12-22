@@ -551,6 +551,8 @@ function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList
   const d7=[];for(let k=1;k<=7;k++){const d=addDays(t,-k),nu=S.nut[d];if(nu){const gd=(S.daily||{})[d];d7.push({in:nu.k,out:gd&&gd.kcal!=null?gd.kcal:m.base+exOn(S,d),g:!!(gd&&gd.kcal!=null)})}}
   const in7=d7.length?sum(d7.map(x=>x.in)):null,out7=d7.length?sum(d7.map(x=>x.out)):null,w7=d7.length?out7-in7:null,n7=d7.length,ng=d7.filter(x=>x.g).length;
   const col=v=>v===null?"":v>=0?"var(--f)":"var(--p)";
+  const hl=hk.filter(k=>k<=t&&daysBetween(k,t)<7).map(k=>S.hrv[k]),hb=hk.filter(k=>daysBetween(k,t)>=7&&daysBetween(k,t)<14).map(k=>S.hrv[k]);
+  const h7=hl.length?avg(hl):null,h7n=hl.length,h7p=h7!==null&&hb.length>=3?Math.round((h7-avg(hb))/avg(hb)*100):null;
   const tile=(lab,val,unit,sub,c)=>`<div class="tile${tileOpen.has(lab)?" open":""}" data-tile="${lab}" role="button" tabindex="0" aria-expanded="${tileOpen.has(lab)}"><span class="tchev" aria-hidden="true"></span><small class="lab">${lab}</small><b style="${c?`color:${c}`:""}">${val}<i>${unit}</i></b><small>${sub}</small></div>`;
   $("tiles").innerHTML=
    tile("kCal in",(kin!==null?r0(kin):"\u2013"),"",`Fuel today, target ${r0(tg)}`)
@@ -561,8 +563,8 @@ function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList
   +tile("7d kCal deficit",w7!==null?sgn(w7):"\u2013","",w7!==null?`${n7} logged days, ${sgn(w7/n7)} a day`:"Needs logged food",col(w7))
   +tile("Mass deficit",dft!==null?(dft>=0?"\u2212":"+")+Math.abs(Math.round(dft/KCAL_KG*1000)):"\u2013","g","Equivalent body mass",col(dft))
   +tile("7d mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?"Equivalent body mass":"Needs logged food",col(w7))
-  +tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
-  +tile("HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)");
+  +tile("HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)")
+  +tile("7d HRV",h7!==null?Math.round(h7):"\u2013","ms",h7!==null?`Average of ${h7n} nights${h7p!==null?`, ${h7p>0?"+":""}${h7p}% vs the 7 before`:""}`:"No HRV yet",h7p!==null&&h7p<=-10?"var(--warn)":"var(--hrv)");
  }
  // Balance tab
  const useDays=b14.length>=3?b14:null,curDef=useDays?avg(useDays.map(x=>x.bal)):null;
