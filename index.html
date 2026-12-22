@@ -739,13 +739,13 @@ async function gsSync(quiet){const c=gsGet();if(!c.repo||!c.tok)return quiet||sa
   const g=await r.json();let nh=0,na=0;
   Object.entries(g.hrv||{}).forEach(([d,v])=>{if(num(v)){if(S.hrv[d]!==v)nh++;S.hrv[d]=v}});
   Object.entries(g.w||{}).forEach(([d,v])=>{if(num(v))S.w[d]=v});
-  S.sleep=Object.assign(S.sleep||{},g.sleep||{});S.daily=Object.assign(S.daily||{},g.daily||{});
+  S.sleep=Object.assign(S.sleep||{},g.sleep||{});S.daily=Object.assign(S.daily||{},g.daily||{});let nn=0;Object.entries(g.nut||{}).forEach(([d,v])=>{if(v&&num(v.k)){const o=S.nut[d];if(!o||o.k!==v.k||o.p!==v.p)nn++;S.nut[d]={k:v.k,p:v.p||0,c:v.c||0,f:v.f||0}}});
   (g.ex||[]).forEach(a=>{if(!a.id||S.ex.some(x=>x.id===a.id))return;
    const dup=S.ex.some(x=>x.date===a.date&&x.time===a.time&&Math.abs(x.mins-a.mins)<=1);if(dup)return;
    S.ex.push({id:a.id,date:a.date,time:a.time||"12:00",type:mapType(a.type+" "+(a.name||"")),mins:a.mins,kcal:a.kcal,hr:a.hr??null});na++});
   save();render();const rep=Object.entries(g.report||{}).filter(([k,v])=>/error/.test(v)).map(([k])=>k);
   gsSet(Object.assign(c,{last:Date.now(),upd:g.updated,rep:rep.length?"Garmin didn\u2019t return: "+rep.join(", ")+".":""}));gsShow();
-  if(!quiet||nh||na)say(`Garmin synced: ${nh} new HRV nights, ${na} new activities.`)}
+  if(!quiet||nh||na||nn)say(`Synced: ${nh} new HRV nights, ${na} new activities${nn?`, ${nn} days of Cronometer food`:""}.`)}
  catch(e){gsShow();if(!quiet)say(e.message||"Sync failed.");else $("gsNote").textContent="Last sync failed: "+(e.message||"network error")}}
 $("gsGo").onclick=()=>{const c=gsGet(),repo=$("gsRepo").value.trim().replace(/^https:\/\/github.com\//,"").replace(/\/$/,""),t=$("gsTok").value.trim();
  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return say("Enter the repo as owner/name.");
