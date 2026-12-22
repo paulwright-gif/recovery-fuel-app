@@ -504,7 +504,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{const t=e.target.getAttribute&&e.target.getAttribute("data-mft");if(!t)return;const[id,tag]=t.split("|"),m=S.myFoods.find(x=>x.id===id);if(!m)return;
  m.tags=e.target.checked?[...new Set([...m.tags,tag])]:m.tags.filter(x=>x!==tag);save();render()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-swap]");if(!b)return;const k=b.getAttribute("data-swap");swaps[k]=(swaps[k]||0)+1;render()});
-document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>x.classList.add("fold"));
+document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>{if(x.id!=="gDay")x.classList.add("fold")});
 document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)h.parentElement.classList.toggle("open")});
 const openDays=new Set();let histN=14;
 document.addEventListener("click",e=>{if(e.target.closest("[data-histmore]")){histN=Math.min(90,histN+14);render()}});
@@ -513,11 +513,9 @@ function renderGDay(t){const D=S.daily||{},SL=S.sleep||{},g=D[t],y=D[addDays(t,-
  const v=x=>x==null?"\u2013":Math.round(x).toLocaleString();
  if(!g&&!y&&!sl){$("gDay").innerHTML='<h2>Garmin today</h2><p class="empty">Calories, steps, resting heart rate and sleep appear here after the next Garmin sync.</p>';return}
  const at=gsGet().synced,asOf=at?new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):null;
- $("gDay").innerHTML=`<h2>Garmin today</h2>`+(g&&g.kcal!=null?`<div class="big">${v(g.kcal)}<small>kcal burned so far</small></div>`:`<div class="big">\u2013<small>no data for today yet</small></div>`)
+ $("gDay").innerHTML=`<h2>Garmin today</h2>`
   +`<div class="tot t3 keep"><div><b>${v(g&&g.rest)}</b><small>resting kcal</small></div><div><b style="color:var(--hrv)">${v(g&&g.active)}</b><small>active kcal</small></div><div><b>${v(g&&g.steps)}</b><small>steps</small></div>`
-  +`<div><b style="color:var(--p)">${v(g&&g.rhr)}</b><small>resting HR</small></div><div><b>${sl&&sl.h?sl.h.toFixed(1):"\u2013"}</b><small>sleep h</small></div><div><b style="color:var(--f)">${v(sl&&sl.score)}</b><small>sleep score</small></div></div>`
-  +(y?`<p class="note">Yesterday: ${v(y.kcal)} kcal burned (${v(y.rest)} resting, ${v(y.active)} active), ${v(y.steps)} steps, resting HR ${v(y.rhr)}.</p>`:"")
-  +`<p class="note">${asOf&&at.slice(0,10)===t?`Garmin data as of ${asOf}. `:""}Updates hourly; the app pulls the latest each time you open it.</p>`}
+  +`<div><b style="color:var(--p)">${v(g&&g.rhr)}</b><small>resting HR</small></div><div><b>${sl&&sl.h?sl.h.toFixed(1):"\u2013"}</b><small>sleep h</small></div><div><b style="color:var(--f)">${v(sl&&sl.score)}</b><small>sleep score</small></div></div>`}
 function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
