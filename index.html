@@ -110,7 +110,6 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 <h2>Goal and profile</h2>
 <h3>Planned deficit</h3>
 <div class="grid"><div><label for="gd">Kcal a day</label><input type="number" id="gd" inputmode="numeric" step="50"></div><div id="gdInfo" class="note" style="align-self:end"></div></div>
-<div class="btns"><button data-gdp="250">250</button><button data-gdp="500">500</button><button data-gdp="750">750</button><button data-gdp="1000">1,000</button></div>
 <h3>Goal and profile</h3>
 <div class="grid">
 <div><label for="gk">Goal weight (kg)</label><input type="number" id="gk" inputmode="decimal" step="0.1"></div>
@@ -513,7 +512,6 @@ document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>{if(
 document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)h.parentElement.classList.toggle("open")});
 const gdInfo=()=>{const v=num($("gd").value)||0;$("gdInfo").textContent=`About ${(v*7/KCAL_KG).toFixed(2)} kg a week`};
 document.addEventListener("input",e=>{if(e.target.id==="gd")gdInfo()});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-gdp]");if(!b)return;$("gd").value=b.getAttribute("data-gdp");gdInfo();$("saveP").click()});
 const openDays=new Set();const tileOpen=new Set();
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tile]");if(!t)return;const k=t.getAttribute("data-tile");tileOpen.has(k)?tileOpen.delete(k):tileOpen.add(k);t.classList.toggle("open");t.setAttribute("aria-expanded",t.classList.contains("open"))});let histN=14;
 document.addEventListener("click",e=>{if(e.target.closest("[data-histmore]")){histN=Math.min(90,histN+14);render()}});
