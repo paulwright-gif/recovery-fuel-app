@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Plan-It",
-  "short_name": "Plan-It",
+  "name": "plan-it",
+  "short_name": "plan-it",
   "description": "Training, recovery and fuel planning with Garmin sync.",
   "start_url": "./",
   "scope": "./",
