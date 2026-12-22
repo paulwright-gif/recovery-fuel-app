@@ -535,9 +535,13 @@ function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList
   const ks=nk.slice(-14);$("kcalChart").innerHTML=bars(ks,ks.map(k=>S.nut[k].k),fd.total)}
  // Today: yesterday balance
  const b14=balanceDays(S,t,m,14),b7=b14.filter(x=>daysBetween(x.date,t)<=7);
- if(!b14.length)$("yCard").innerHTML='<h2>Energy balance</h2><p class="empty">Log a full day of food to see your deficit.</p>';
- else{const y=b14[0],a=b7.length?avg(b7.map(x=>x.bal)):y.bal;
-  $("yCard").innerHTML=`<h2>Energy balance</h2><div class="big" style="color:${y.bal>=0?"var(--f)":"var(--p)"}">${sgn(y.bal)}<small>kcal on ${fmt(y.date)}</small></div><span class="pill">${y.bal>=0?"Deficit":"Surplus"}: burned ${r0(y.burn)}, ate ${r0(y.eaten)}</span><span class="pill">7-day average ${sgn(a)} kcal</span>`}
+ {const gt=(S.daily||{})[t],nt=S.nut[t],burnT=gt&&gt.kcal!=null?gt.kcal:null,ateT=nt?nt.k:0;
+  const y=b14[0],a=b7.length?avg(b7.map(x=>x.bal)):(y?y.bal:null);
+  const extra=(y?`<span class="pill">${fmt(y.date)}: ${sgn(y.bal)} kcal (burned ${r0(y.burn)}, ate ${r0(y.eaten)})</span>`:"")+(a!==null?`<span class="pill">7-day average ${sgn(a)} kcal</span>`:"");
+  if(burnT!==null){const bal=burnT-ateT;
+   $("yCard").innerHTML=`<h2>Energy balance, today so far</h2><div class="big" style="color:${bal>=0?"var(--f)":"var(--p)"}">${sgn(bal)}<small>kcal ${bal>=0?"deficit":"surplus"}</small></div><span class="pill">Burned ${r0(burnT)} (Garmin)</span><span class="pill">Ate ${r0(ateT)}${nt?"":" (nothing logged yet)"}</span>`+extra+`<p class="note">Both numbers keep moving until the day ends: burn rises with every hour, and food lands when Cronometer syncs.</p>`}
+  else if(y)$("yCard").innerHTML=`<h2>Energy balance</h2><div class="big" style="color:${y.bal>=0?"var(--f)":"var(--p)"}">${sgn(y.bal)}<small>kcal on ${fmt(y.date)}</small></div><span class="pill">${y.bal>=0?"Deficit":"Surplus"}: burned ${r0(y.burn)}, ate ${r0(y.eaten)}</span>`+(a!==null?`<span class="pill">7-day average ${sgn(a)} kcal</span>`:"")+`<p class="note">Today's live balance appears once Garmin has synced today's calories.</p>`;
+  else $("yCard").innerHTML='<h2>Energy balance</h2><p class="empty">Log a full day of food to see your deficit.</p>'}
  // Balance tab
  const useDays=b14.length>=3?b14:null,curDef=useDays?avg(useDays.map(x=>x.bal)):null;
  const wk=sortedKeys(S.w),flag=[];
