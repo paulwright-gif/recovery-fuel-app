@@ -556,10 +556,10 @@ function render(){renderGDay(today());if(typeof mfRender==="function"&&$("mfList
   +tile("kCal out",kout!==null?r0(kout):"\u2013","",kout!==null?"Burned so far (Garmin)":"Waiting for Garmin")
   +tile("kCal deficit",dft!==null?sgn(dft):"\u2013","",dft===null?"Today so far":dft>=0?"Deficit so far":"Surplus so far",col(dft))
   +tile("Mass deficit",dft!==null?(dft>=0?"\u2212":"+")+Math.abs(Math.round(dft/KCAL_KG*1000)):"\u2013","g","Equivalent body mass",col(dft))
-  +tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
-  +tile("HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)")
   +tile("7-day deficit",w7!==null?sgn(w7):"\u2013","kcal",w7!==null?`${b7.length} logged days, ${sgn(w7/b7.length)} a day`:"Needs logged food",col(w7))
-  +tile("7-day mass",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?"Equivalent body mass":"Needs logged food",col(w7));
+  +tile("7-day mass",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?"Equivalent body mass":"Needs logged food",col(w7))
+  +tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
+  +tile("HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)");
  }
  // Balance tab
  const useDays=b14.length>=3?b14:null,curDef=useDays?avg(useDays.map(x=>x.bal)):null;
