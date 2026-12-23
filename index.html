@@ -836,6 +836,9 @@ gsShow();
 show();render();
 mfRender();
 if(gsGet().tok)gsSync(true);
+// Pull new data again when the app comes back on screen, and every 15 minutes while it stays open
+{let last=Date.now();const again=()=>{if(document.visibilityState==="visible"&&gsGet().tok&&Date.now()-last>60000){last=Date.now();gsSync(true)}};
+ document.addEventListener("visibilitychange",again);setInterval(()=>{if(Date.now()-last>=15*60000)again()},60000)}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
