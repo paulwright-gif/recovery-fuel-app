@@ -538,18 +538,18 @@ function renderWTiles(t,m){const wk=sortedKeys(S.w),wl=wk.length?wk[wk.length-1]
   if(cands.length){ref=cands.reduce((a,b)=>Math.abs(daysBetween(a,target))<=Math.abs(daysBetween(b,target))?a:b);ch=S.w[wl]-S.w[ref]}}
  const d7=last7(t,m),w7=d7.length?sum(d7.map(x=>x.out-x.in)):null;
  const col=v=>v===null?"":v>=0?"var(--f)":"var(--p)";
- $("wTiles").innerHTML=
+ $("wTiles").innerHTML=`<div class="colh"></div><div class="colh"><b>7 day</b><small>Last 7 days</small></div>`+
   tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
- +tile("7d weight change",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","kg",ch!==null?`${fmt(ref)} to ${fmt(wl)} on the scale`:"Needs weigh-ins about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")
+ +tile("Weight change",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","kg",ch!==null?`${fmt(ref)} to ${fmt(wl)} on the scale`:"Needs weigh-ins about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")
  +tile("Planned deficit",sgn(-(S.goal.def||0)),"kcal",`A day, so ${sgn(-(S.goal.def||0)*7)} kcal or ${sgn(-(S.goal.def||0))==="0"?"0":"\u2212"+((S.goal.def||0)*7/KCAL_KG).toFixed(2)} kg a week. Change it in Goal and profile.`,"var(--f)")
- +tile("7d mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?`From a ${sgn(-w7)} kcal deficit over ${d7.length} logged days`:"Needs logged food",col(w7))
+ +tile("Mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?`From a ${sgn(-w7)} kcal deficit over ${d7.length} logged days`:"Needs logged food",col(w7))
  +bfTiles(tile)}
 // body fat: latest reading, and change against the reading closest to a week earlier (3 to 11 days back)
 function bfTiles(tile){const bf=S.bf||{},k=sortedKeys(bf),l=k.length?k[k.length-1]:null;let ch=null,ref=null;
  if(l){const target=addDays(l,-7),c=k.filter(x=>{const g=daysBetween(x,l);return g>=3&&g<=11});
   if(c.length){ref=c.reduce((a,b)=>Math.abs(daysBetween(a,target))<=Math.abs(daysBetween(b,target))?a:b);ch=bf[l]-bf[ref]}}
  return tile("Body fat",l?bf[l].toFixed(1):"\u2013","%",l?(l===today()?"Today":fmt(l)):"Add one under Add a weight, or it syncs from Garmin if your scale records it")
- +tile("7d body fat change",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","%",ch!==null?`${fmt(ref)} to ${fmt(l)}, in percentage points`:"Needs readings about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")}
+ +tile("Body fat change",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","%",ch!==null?`${fmt(ref)} to ${fmt(l)}, in percentage points`:"Needs readings about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")}
 function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
