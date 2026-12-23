@@ -80,6 +80,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .tile{position:relative;cursor:pointer}.tile>small:last-child{display:none}.tile.open>small:last-child{display:block}.tchev{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;transition:transform .15s}.tile.open .tchev{transform:rotate(180deg)}
 .brand .dash{color:var(--c)}.brand .idot{position:relative;display:inline-block}.brand .idot img{position:absolute;left:50%;top:.2em;width:.34em;transform:translateX(-50%);pointer-events:none}
 .sumScroll{overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-bottom:6px}.sumScroll::-webkit-scrollbar{display:none}.tiles3{display:grid;grid-template-columns:repeat(3,1fr);width:calc(150% + 5px);gap:10px;align-items:start}.tiles3>*{scroll-snap-align:start}.colh{position:relative;padding:2px 4px 0}.colh b{display:block;font-size:1rem;font-weight:800;color:var(--ink)}.colh small{color:var(--mute);font-size:.78rem}.scrollHint{color:var(--mute);font-size:.75rem;margin:0 0 14px;text-align:center}
+.wform{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:end}.wform .wdate,.wform #addW{grid-column:1/-1}.wform #addW{margin:4px 0 0;width:100%}.unitIn{position:relative}.unitIn input{width:100%;padding-right:38px;box-sizing:border-box}.unitIn span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:600;pointer-events:none}
 </style>
 </head>
 <body>
@@ -627,7 +628,7 @@ function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(
   +flag.map(x=>`<p class="note">${x}</p>`).join("");
  const tr=m.tr;
  $("wtCard").innerHTML=`<h2>Add a weight</h2>`
-  +`<div class="grid"><div><label for="wd">Date</label><input type="date" id="wd"></div><div><label for="wv">Weight (kg)</label><input type="number" id="wv" inputmode="decimal" step="0.1"></div><div><label for="wbf">Body fat (%)</label><input type="number" id="wbf" inputmode="decimal" step="0.1" placeholder="Optional"></div></div><button class="primary" id="addW">Add weight</button>`;
+  +`<div class="wform"><div class="wdate"><label for="wd">Date</label><input type="date" id="wd"></div><div><label for="wv">Weight</label><div class="unitIn"><input type="number" id="wv" inputmode="decimal" step="0.1" placeholder="e.g. 82.4"><span>kg</span></div></div><div><label for="wbf">Body fat</label><div class="unitIn"><input type="number" id="wbf" inputmode="decimal" step="0.1" placeholder="e.g. 20.5"><span>%</span></div></div><button class="primary" id="addW">Add</button></div><p class="note">Fill in weight, body fat or both.</p>`;
  $("wd").value=t;
  if(wk.length){
   const th=theory(t,m);
