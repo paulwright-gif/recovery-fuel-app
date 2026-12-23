@@ -325,7 +325,7 @@ function fuelDay(kg,base,bmrv,sess,def){
 //</logic>
 
 const KEY="recovery-fuel-v2",OLD="recovery-fuel-v1";
-const blank=()=>({hrv:{},nut:{},w:{},sleep:{},daily:{},myFoods:[],ex:[],plan:[],week:{on:false,items:[]},skip:[],prof:{sex:"m",age:35,h:178,set:false},goal:{kg:null,def:500},sample:false});
+const blank=()=>({hrv:{},nut:{},w:{},bf:{},sleep:{},daily:{},myFoods:[],ex:[],plan:[],week:{on:false,items:[]},skip:[],prof:{sex:"m",age:35,h:178,set:false},goal:{kg:null,def:500},sample:false});
 let S=blank();
 try{const r=localStorage.getItem(KEY)||localStorage.getItem(OLD);if(r){const o=JSON.parse(r);S=Object.assign(S,o);delete S.t}}catch(e){}
 const $=id=>document.getElementById(id);
@@ -536,7 +536,14 @@ function renderWTiles(t,m){const wk=sortedKeys(S.w),wl=wk.length?wk[wk.length-1]
   tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
  +tile("7d weight loss",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","kg",ch!==null?`${fmt(ref)} to ${fmt(wl)} on the scale`:"Needs weigh-ins about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")
  +tile("Planned deficit",sgn(-(S.goal.def||0)),"kcal",`A day, so ${sgn(-(S.goal.def||0)*7)} kcal or ${sgn(-(S.goal.def||0))==="0"?"0":"\u2212"+((S.goal.def||0)*7/KCAL_KG).toFixed(2)} kg a week. Change it in Goal and profile.`,"var(--f)")
- +tile("7d mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?`From a ${sgn(-w7)} kcal deficit over ${d7.length} logged days`:"Needs logged food",col(w7))}
+ +tile("7d mass delta",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?`From a ${sgn(-w7)} kcal deficit over ${d7.length} logged days`:"Needs logged food",col(w7))
+ +bfTiles(tile)}
+// body fat: latest reading, and change against the reading closest to a week earlier (3 to 11 days back)
+function bfTiles(tile){const bf=S.bf||{},k=sortedKeys(bf),l=k.length?k[k.length-1]:null;let ch=null,ref=null;
+ if(l){const target=addDays(l,-7),c=k.filter(x=>{const g=daysBetween(x,l);return g>=3&&g<=11});
+  if(c.length){ref=c.reduce((a,b)=>Math.abs(daysBetween(a,target))<=Math.abs(daysBetween(b,target))?a:b);ch=bf[l]-bf[ref]}}
+ return tile("Body fat",l?bf[l].toFixed(1):"\u2013","%",l?(l===today()?"Today":fmt(l)):"Add one under Add a weight, or it syncs from Garmin if your scale records it")
+ +tile("7d body fat delta",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","%",ch!==null?`${fmt(ref)} to ${fmt(l)}, in percentage points`:"Needs readings about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")}
 function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(typeof mfRender==="function"&&$("mfList"))mfRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
@@ -599,7 +606,7 @@ function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(
   +flag.map(x=>`<p class="note">${x}</p>`).join("");
  const tr=m.tr;
  $("wtCard").innerHTML=`<h2>Add a weight</h2>`
-  +`<div class="grid"><div><label for="wd">Date</label><input type="date" id="wd"></div><div><label for="wv">Weight (kg)</label><input type="number" id="wv" inputmode="decimal" step="0.1"></div></div><button class="primary" id="addW">Add weight</button>`;
+  +`<div class="grid"><div><label for="wd">Date</label><input type="date" id="wd"></div><div><label for="wv">Weight (kg)</label><input type="number" id="wv" inputmode="decimal" step="0.1"></div><div><label for="wbf">Body fat (%)</label><input type="number" id="wbf" inputmode="decimal" step="0.1" placeholder="Optional"></div></div><button class="primary" id="addW">Add weight</button>`;
  $("wd").value=t;
  if(wk.length){
   const th=theory(t,m);
@@ -747,7 +754,10 @@ $("weekGrid").onclick=e=>{const b=e.target.closest("[data-wrm]");if(!b)return;co
 $("saveP").onclick=()=>{const gk=num($("gk").value),gd=num($("gd").value),a=num($("pa").value),h=num($("ph").value);
  S.goal={kg:gk&&gk>0?gk:null,def:gd!==null&&gd>=0?gd:500};
  S.prof={sex:$("ps").value,age:a>0?a:35,h:h>0?h:178,set:true};save();render();say("Saved.")};
-document.addEventListener("click",e=>{if(e.target&&e.target.id==="addW"){const d=nd($("wd").value),w=num($("wv").value);if(!d||!w||w<20||w>400)return say("Enter a date and a weight in kg.");S.w[d]=w;save();render();say("Weight saved.")}});
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="addW"){const d=nd($("wd").value),w=num($("wv").value),bf=num($("wbf").value);
+ if(!d)return say("Enter a date.");if(w!==null&&(w<20||w>400))return say("Enter a weight in kg.");if(bf!==null&&(bf<2||bf>70))return say("Enter body fat as a percentage, 2 to 70.");
+ if(w===null&&bf===null)return say("Enter a weight, a body fat %, or both.");
+ if(w!==null)S.w[d]=w;if(bf!==null){S.bf=S.bf||{};S.bf[d]=bf}save();render();say(w!==null&&bf!==null?"Weight and body fat saved.":w!==null?"Weight saved.":"Body fat saved.")}});
 $("bkCopy").onclick=()=>{const t=JSON.stringify(S);$("bk").value=t;
  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say("Backup copied.")).catch(()=>{$("bk").focus();$("bk").select();say("Select and copy the text above.")})};
 $("bkRestore").onclick=()=>{try{const o=JSON.parse($("bk").value);if(!o||typeof o!=="object"||!o.nut||!o.hrv)throw 0;
@@ -762,7 +772,7 @@ $("demo").onclick=()=>{const t=today();
   S.hrv[d]=Math.round(58+7*Math.sin(i/3)+((i*7)%5)-2);
   S.daily=S.daily||{};S.sleep=S.sleep||{};const act=380+((i*97)%420);S.daily[d]={kcal:1890+act,rest:1890,active:act,steps:6500+((i*1531)%7000),rhr:50+(i%5)};S.sleep[addDays(d,1)]={h:Math.round((6.6+((i*13)%15)/10)*100)/100,score:68+((i*11)%25)};
   const k=Math.round(2250+((i*137)%400)-200);S.nut[d]={k,p:Math.round(k*.27/4),c:Math.round(k*.43/4),f:Math.round(k*.30/9)};
-  if(i%2===0||i%7===0)S.w[d]=+(83-(35-i)*.04+Math.sin(i)*.3).toFixed(1);
+  if(i%2===0||i%7===0){S.w[d]=+(83-(35-i)*.04+Math.sin(i)*.3).toFixed(1);S.bf=S.bf||{};S.bf[d]=+(21-(35-i)*.03+Math.sin(i)*.2).toFixed(1)}
   const r=i%7;let a=null;
   if(r===1)a=["Running",50,520+((i*13)%60)];else if(r===3)a=["Strength",60,320+((i*11)%50)];else if(r===5)a=["Cycling",90,700+((i*17)%80)];else if(r===4)a=["Squash",60,600+((i*19)%70)];
   if(a)S.ex.push({id:"demo"+i,date:d,time:"07:00",type:a[0],mins:a[1],kcal:a[2],hr:null});
@@ -787,7 +797,7 @@ async function gsSync(quiet){const c=gsGet();if(!c.repo||!c.tok)return quiet||sa
   if(!r.ok)throw new Error("GitHub said "+r.status+".");
   const g=await r.json();let nh=0,na=0;
   Object.entries(g.hrv||{}).forEach(([d,v])=>{if(num(v)){if(S.hrv[d]!==v)nh++;S.hrv[d]=v}});
-  Object.entries(g.w||{}).forEach(([d,v])=>{if(num(v))S.w[d]=v});
+  Object.entries(g.w||{}).forEach(([d,v])=>{if(num(v))S.w[d]=v});S.bf=S.bf||{};Object.entries(g.bf||{}).forEach(([d,v])=>{if(num(v))S.bf[d]=v});
   S.sleep=Object.assign(S.sleep||{},g.sleep||{});S.daily=Object.assign(S.daily||{},g.daily||{});let nn=0;Object.entries(g.nut||{}).forEach(([d,v])=>{if(v&&num(v.k)){const o=S.nut[d];if(!o||o.k!==v.k||o.p!==v.p)nn++;S.nut[d]={k:v.k,p:v.p||0,c:v.c||0,f:v.f||0}}});
   (g.ex||[]).forEach(a=>{if(!a.id||S.ex.some(x=>x.id===a.id))return;
    const dup=S.ex.some(x=>x.date===a.date&&x.time===a.time&&Math.abs(x.mins-a.mins)<=1);if(dup)return;
