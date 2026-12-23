@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
 <style>
 /* Layout: four tabs (Today, Balance, Plan, Data) with a bottom tab bar; one column of cards. */
-:root{--bg:#000;--surface:#121212;--ink:#fff;--mute:#c4c9cc;--line:#3d3d3d;--hrv:#4fc3ff;--kcal:#fff;--p:#ff6e5c;--c:#ffcc33;--f:#33e6b0;--warn:#ffb020;--onacc:#000;color-scheme:dark}
+:root{--bg:#000;--surface:#121212;--ink:#fff;--mute:#c4c9cc;--line:#3d3d3d;--hrv:#4fc3ff;--kcal:#fff;--p:#ff6e5c;--c:#ffcc33;--f:#33e6b0;--warn:#ffb020;--bf:#c792ff;--onacc:#000;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0 auto;background:var(--bg);color:var(--ink);font:16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;max-width:520px;padding-block:12px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1 .logo{width:1.6em;height:1.6em;border-radius:.4em;vertical-align:-.45em;margin-right:.35em}h1{font-size:1.5rem;font-weight:800;margin:4px 0 2px;letter-spacing:-.02em}
@@ -79,6 +79,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-bottom:14px}.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}.tile .lab{display:block;color:var(--mute);font-size:.8rem;font-weight:600}.tile b{display:block;font-size:1.9rem;font-weight:800;line-height:1.15;margin:4px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile b i{font-style:normal;font-size:.9rem;font-weight:600;margin-left:3px;color:var(--mute)}.tile>small:last-child{display:block;color:var(--mute);font-size:.78rem;line-height:1.3}
 .tile{position:relative;cursor:pointer}.tile>small:last-child{display:none}.tile.open>small:last-child{display:block}.tchev{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;transition:transform .15s}.tile.open .tchev{transform:rotate(180deg)}
 .brand .dash{color:var(--c)}.brand .idot{position:relative;display:inline-block}.brand .idot img{position:absolute;left:50%;top:.2em;width:.34em;transform:translateX(-50%);pointer-events:none}
+.sumScroll{overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-bottom:6px}.sumScroll::-webkit-scrollbar{display:none}.tiles3{display:grid;grid-template-columns:repeat(3,1fr);width:calc(150% + 5px);gap:10px;align-items:start}.tiles3>*{scroll-snap-align:start}.colh{position:relative;padding:2px 4px 0}.colh b{display:block;font-size:1rem;font-weight:800;color:var(--ink)}.colh small{color:var(--mute);font-size:.78rem}.scrollHint{color:var(--mute);font-size:.75rem;margin:0 0 14px;text-align:center}
 </style>
 </head>
 <body>
@@ -86,13 +87,13 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 <div class="top" id="top">
 <header><h1 class="brand" aria-label="plan-it"><img src="icon.svg" alt="" class="logo">plan<span class="dash">-</span><span class="idot">ı<img src="planet.svg" alt=""></span>t</h1><p class="sub" id="stamp"></p></header>
 <nav class="tabs" aria-label="Sections"><div class="tabin">
-<a id="t-today" href="#today">Today</a><a id="t-balance" href="#balance">Weight</a><a id="t-train" href="#train">Train</a><a id="t-food" href="#food">Food</a><a id="t-data" href="#data">Data</a>
+<a id="t-today" href="#today">Summary</a><a id="t-balance" href="#balance">Weight</a><a id="t-train" href="#train">Train</a><a id="t-food" href="#food">Food</a><a id="t-data" href="#data">Data</a>
 </div></nav>
 </div>
 <div id="topPad"></div>
 
 <main id="v-today">
-<div id="tiles" class="tiles"></div>
+<div class="sumScroll" id="sumScroll"><div id="tiles" class="tiles3"></div></div><p class="scrollHint">Swipe the columns sideways to see yesterday, today and the last 7 days.</p>
 <section id="hrvCard" hidden></section>
 <section id="gDay"></section>
 <section id="nutCard" hidden></section>
@@ -379,7 +380,8 @@ function varChart(th){
  const lab=[m,0,-m].map(v=>`<text x="${pl-4}" y="${Y(v)+3}" text-anchor="end" font-size="10" fill="var(--mute)">${v>0?"+":""}${v.toFixed(1)}</text>`).join("");
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Actual weight minus calculated weight">${band(-DEV_WARN,DEV_WARN,"var(--c)")}${band(-DEV_OK,DEV_OK,"var(--f)")}<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)"/>${bars}${lab}<text x="${pl}" y="${H-6}" font-size="10" fill="var(--mute)">${fmt(addDays(today(),D0))}</text><text x="${W-pr}" y="${H-6}" font-size="10" text-anchor="end" fill="var(--mute)">today</text></svg>`}
 function fcChart(t,m,curDef,tgtDef,th){
- const W=340,H=190,pl=36,pr=10,pt=10,pb=26,D0=-28,D1=84,kg=m.kg;
+ const D0=-28,bfs=sortedKeys(S.bf||{}).filter(k=>k>=addDays(t,D0)&&k<=t).map(k=>[daysBetween(t,k),S.bf[k]]);
+ const W=340,H=190,pl=36,pr=bfs.length?34:10,pt=10,pb=26,D1=84,kg=m.kg;
  const ws=sortedKeys(S.w).filter(k=>k>=addDays(t,-28)).map(k=>[daysBetween(t,k),S.w[k]]);
  const ends=[kg-tgtDef*D1/KCAL_KG];if(curDef!==null)ends.push(kg-curDef*D1/KCAL_KG);
  const unc=d=>DEV_OK+.15*Math.abs(tgtDef*d/KCAL_KG);
@@ -393,8 +395,12 @@ function fcChart(t,m,curDef,tgtDef,th){
  const dots=ws.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="var(--ink)" opacity=".75"/>`).join("");
  const steps=[0,14,28,42,56,70,84],up=steps.map(d=>`${X(d)},${Y(kg-tgtDef*d/KCAL_KG+unc(d))}`),dn=steps.slice().reverse().map(d=>`${X(d)},${Y(kg-tgtDef*d/KCAL_KG-unc(d))}`);
  const win=`<polygon points="${up.join(" ")} ${dn.join(" ")}" fill="var(--f)" opacity=".14"/>`;
+ let bfSvg="";if(bfs.length){const bv=bfs.map(p=>p[1]),blo=Math.min(...bv)-.5,bhi=Math.max(...bv)+.5,YB=v=>pt+(bhi-v)*(H-pt-pb)/(bhi-blo);
+  bfSvg=[bhi,(bhi+blo)/2,blo].map(v=>`<text x="${W-pr+4}" y="${YB(v)+3}" font-size="10" fill="var(--bf)">${v.toFixed(1)}%</text>`).join("")
+   +(bfs.length>1?`<polyline points="${bfs.map(p=>`${X(p[0])},${YB(p[1])}`).join(" ")}" fill="none" stroke="var(--bf)" stroke-width="1.5" opacity=".8"/>`:"")
+   +bfs.map(p=>`<rect x="${X(p[0])-3}" y="${YB(p[1])-3}" width="6" height="6" fill="var(--bf)"/>`).join("")}
  const theo=th?`<polyline points="${th.pts.map(p=>`${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-dasharray="6 4"/>`:"";
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight history and forecast">${ticks}${win}${goal}<line x1="${X(0)}" x2="${X(0)}" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="2 3"/>${theo}${dots}${ln(tgtDef,"var(--f)")}${curDef!==null?ln(curDef,"var(--hrv)"):""}<circle cx="${X(0)}" cy="${Y(kg)}" r="5" fill="var(--ink)"/><text x="${X(D0)}" y="${H-8}" font-size="10" fill="var(--mute)">${fmt(addDays(t,D0))}</text><text x="${X(0)}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mute)">today</text><text x="${X(D1)}" y="${H-8}" font-size="10" text-anchor="end" fill="var(--mute)">${fmt(addDays(t,D1))}</text></svg>`}
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight history and forecast">${ticks}${win}${goal}<line x1="${X(0)}" x2="${X(0)}" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="2 3"/>${theo}${dots}${bfSvg}${ln(tgtDef,"var(--f)")}${curDef!==null?ln(curDef,"var(--hrv)"):""}<circle cx="${X(0)}" cy="${Y(kg)}" r="5" fill="var(--ink)"/><text x="${X(D0)}" y="${H-8}" font-size="10" fill="var(--mute)">${fmt(addDays(t,D0))}</text><text x="${X(0)}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mute)">today</text><text x="${X(D1)}" y="${H-8}" font-size="10" text-anchor="end" fill="var(--mute)">${fmt(addDays(t,D1))}</text></svg>`}
 
 function plannedOn(date,m,t){
  const mk=(s,src)=>({...s,src,kcal:prognose(S,s.type,s.mins,s.int,m.kg).kcal});
@@ -536,7 +542,7 @@ function renderWTiles(t,m){const wk=sortedKeys(S.w),wl=wk.length?wk[wk.length-1]
   tile("Weight",wl?S.w[wl].toFixed(1):"\u2013","kg",wl?(wl===t?"Today":fmt(wl))+(m.tr&&m.tr.slope!==null?`, trend ${m.tr.kg.toFixed(1)}`:""):"No weigh-ins yet")
  +tile("7d weight loss",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","kg",ch!==null?`${fmt(ref)} to ${fmt(wl)} on the scale`:"Needs weigh-ins about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")
  +tile("Planned deficit",sgn(-(S.goal.def||0)),"kcal",`A day, so ${sgn(-(S.goal.def||0)*7)} kcal or ${sgn(-(S.goal.def||0))==="0"?"0":"\u2212"+((S.goal.def||0)*7/KCAL_KG).toFixed(2)} kg a week. Change it in Goal and profile.`,"var(--f)")
- +tile("7d mass delta",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?`From a ${sgn(-w7)} kcal deficit over ${d7.length} logged days`:"Needs logged food",col(w7))
+ +tile("7d mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?`From a ${sgn(-w7)} kcal deficit over ${d7.length} logged days`:"Needs logged food",col(w7))
  +bfTiles(tile)}
 // body fat: latest reading, and change against the reading closest to a week earlier (3 to 11 days back)
 function bfTiles(tile){const bf=S.bf||{},k=sortedKeys(bf),l=k.length?k[k.length-1]:null;let ch=null,ref=null;
@@ -580,17 +586,32 @@ function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(
   const hl=hk.filter(k=>k<=t&&daysBetween(k,t)<7).map(k=>S.hrv[k]),hb=hk.filter(k=>daysBetween(k,t)>=7&&daysBetween(k,t)<14).map(k=>S.hrv[k]);
   const h7=hl.length?avg(hl):null,h7n=hl.length,h7p=h7!==null&&hb.length>=3?Math.round((h7-avg(hb))/avg(hb)*100):null;
   const tile=(lab,val,unit,sub,c)=>`<div class="tile${tileOpen.has(lab)?" open":""}" data-tile="${lab}" role="button" tabindex="0" aria-expanded="${tileOpen.has(lab)}"><span class="tchev" aria-hidden="true"></span><small class="lab">${lab}</small><b style="${c?`color:${c}`:""}">${val}<i>${unit}</i></b><small>${sub}</small></div>`;
-  $("tiles").innerHTML=
-   tile("kCal in",(kin!==null?r0(kin):"\u2013"),"",`Fuel today, target ${r0(tg)}`)
-  +tile("7d kCal in",in7!==null?r0(in7):"\u2013","",in7!==null?`${n7} logged days, ${r0(in7/n7)} a day`:"Needs logged food")
-  +tile("kCal out",kout!==null?r0(kout):"\u2013","",kout!==null?"Burned so far (Garmin)":"Waiting for Garmin")
-  +tile("7d kCal out",out7!==null?r0(out7):"\u2013","",out7!==null?`Same ${n7} days, ${r0(out7/n7)} a day${ng<n7?` (${n7-ng} estimated)`:" (Garmin)"}`:"Needs logged food")
-  +tile("kCal deficit",dft!==null?sgn(-dft):"\u2013","",dft===null?"Today so far":dft>=0?"Deficit so far":"Surplus so far",col(dft))
-  +tile("7d kCal deficit",w7!==null?sgn(-w7):"\u2013","",w7!==null?`${n7} logged days, ${sgn(-w7/n7)} a day`:"Needs logged food",col(w7))
-  +tile("Mass deficit",dft!==null?(dft>=0?"\u2212":"+")+Math.abs(dft/KCAL_KG).toFixed(2):"\u2013","kg","Equivalent body mass",col(dft))
-  +tile("7d mass deficit",w7!==null?(w7>=0?"\u2212":"+")+Math.abs(w7/KCAL_KG).toFixed(2):"\u2013","kg",w7!==null?"Equivalent body mass":"Needs logged food",col(w7))
-  +tile("HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)")
-  +tile("7d HRV",h7!==null?Math.round(h7):"\u2013","ms",h7!==null?`Average of ${h7n} nights${h7p!==null?`, ${h7p>0?"+":""}${h7p}% vs the 7 before`:""}`:"No HRV yet",h7p!==null&&h7p<=-10?"var(--warn)":"var(--hrv)");
+  const yd=addDays(t,-1),gy=(S.daily||{})[yd],ny=S.nut[yd],yin=ny?ny.k:null,yout=gy&&gy.kcal!=null?gy.kcal:null,ydf=yin!==null&&yout!==null?yout-yin:null;
+  const yh=S.hrv[yd]!=null?S.hrv[yd]:null,yp=hk.filter(k=>k<yd).slice(-7).map(k=>S.hrv[k]),ypc=yh!==null&&yp.length>=3?Math.round((yh-avg(yp))/avg(yp)*100):null;
+  const T=(key,lab,val,unit,sub,c)=>`<div class="tile${tileOpen.has(key)?" open":""}" data-tile="${key}" role="button" tabindex="0" aria-expanded="${tileOpen.has(key)}"><span class="tchev" aria-hidden="true"></span><small class="lab">${lab}</small><b style="${c?`color:${c}`:""}">${val}<i>${unit}</i></b><small>${sub}</small></div>`;
+  const kgv=v=>(v>=0?"\u2212":"+")+Math.abs(v/KCAL_KG).toFixed(2);
+  const yCol=[
+   T("y-in","kCal in",yin!==null?r0(yin):"\u2013","",yin!==null?"Food logged":"No food logged"),
+   T("y-out","kCal out",yout!==null?r0(yout):"\u2013","",yout!==null?"Full day (Garmin)":"No Garmin data"),
+   T("y-def","kCal deficit",ydf!==null?sgn(-ydf):"\u2013","",ydf===null?"Needs food and Garmin":ydf>=0?"Deficit":"Surplus",col(ydf)),
+   T("y-mass","Mass deficit",ydf!==null?kgv(ydf):"\u2013","kg","Equivalent body mass",col(ydf)),
+   T("y-hrv","HRV",yh!==null?Math.round(yh):"\u2013","ms",yh!==null?`Night of ${fmt(yd)}`+(ypc!==null?`, ${ypc>0?"+":""}${ypc}% vs 7-night`:""):"No HRV",ypc!==null&&ypc<=-10?"var(--warn)":"var(--hrv)")];
+  const tCol=[
+   T("kCal in","kCal in",(kin!==null?r0(kin):"\u2013"),"",`Fuel today, target ${r0(tg)}`),
+   T("kCal out","kCal out",kout!==null?r0(kout):"\u2013","",kout!==null?"Burned so far (Garmin)":"Waiting for Garmin"),
+   T("kCal deficit","kCal deficit",dft!==null?sgn(-dft):"\u2013","",dft===null?"Today so far":dft>=0?"Deficit so far":"Surplus so far",col(dft)),
+   T("Mass deficit","Mass deficit",dft!==null?kgv(dft):"\u2013","kg","Equivalent body mass",col(dft)),
+   T("HRV","HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)")];
+  const sCol=[
+   T("7d kCal in","kCal in",in7!==null?r0(in7):"\u2013","",in7!==null?`${n7} logged days, ${r0(in7/n7)} a day`:"Needs logged food"),
+   T("7d kCal out","kCal out",out7!==null?r0(out7):"\u2013","",out7!==null?`Same ${n7} days, ${r0(out7/n7)} a day${ng<n7?` (${n7-ng} estimated)`:" (Garmin)"}`:"Needs logged food"),
+   T("7d kCal deficit","kCal deficit",w7!==null?sgn(-w7):"\u2013","",w7!==null?`${n7} logged days, ${sgn(-w7/n7)} a day`:"Needs logged food",col(w7)),
+   T("7d mass deficit","Mass deficit",w7!==null?kgv(w7):"\u2013","kg",w7!==null?"Equivalent body mass":"Needs logged food",col(w7)),
+   T("7d HRV","HRV",h7!==null?Math.round(h7):"\u2013","ms",h7!==null?`Average of ${h7n} nights${h7p!==null?`, ${h7p>0?"+":""}${h7p}% vs the 7 before`:""}`:"No HRV yet",h7p!==null&&h7p<=-10?"var(--warn)":"var(--hrv)")];
+  const hdr=(x,sub)=>`<div class="colh"><b>${x}</b><small>${sub}</small></div>`;
+  let g=hdr("Yesterday",fmt(yd))+hdr("Today",fmt(t))+hdr("Last 7 days",n7?`${n7} logged days`:"No logged days");
+  yCol.forEach((_,i)=>{g+=yCol[i]+tCol[i]+sCol[i]});
+  $("tiles").innerHTML=g;
  }
  // Balance tab
  const useDays=b14.length>=3?b14:null,curDef=useDays?avg(useDays.map(x=>x.bal)):null;
@@ -615,7 +636,7 @@ function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(
    $("fcLight").innerHTML=`<div class="light"><span class="lamp" style="background:${lvl[0]};box-shadow:0 0 12px ${lvl[0]}"></span><div><b style="color:${lvl[0]}">${lvl[1]}</b><small>Actual is ${Math.abs(th.now).toFixed(1)} kg ${th.now>0?"above":"below"} calculated</small></div></div>`;
    $("fcVar").innerHTML=varChart(th)+`<p class="note">Each bar is a weigh-in minus the weight your logged deficit predicts, starting from ${fmt(th.from)}. Within 1 kg is green, 1 to 2 kg is amber, over 2 kg is red. The light uses the average of the last 7 days.${a>DEV_OK?(th.now>0?" Heavier than calculated usually means food is under-logged or burn is overestimated.":" Lighter than calculated usually means burn is underestimated or you're down on water and glycogen."):""}${m.src==="measured"?" Maintenance is measured from your own weight trend, so the gap tends to close over a few weeks.":""}</p>`}
   else{$("fcLight").innerHTML=lightWait(t);$("fcVar").innerHTML='<p class="empty">Needs 2 weigh-ins and 3 days of logged food in the last 4 weeks.</p>'}
-  $("fcLegend").innerHTML=`<span><i style="background:var(--mute)"></i>Weigh-ins</span>`+(curDef!==null?`<span><i style="background:var(--hrv)"></i>Current pace ${sgn(-curDef)} kcal</span>`:"")+`<span><i style="background:var(--f)"></i>Target ${sgn(-def)} kcal, shaded window</span><span><i style="background:var(--c)"></i>Calculated from deficit</span>`+(S.goal.kg?`<span><i style="background:var(--p)"></i>Goal ${S.goal.kg} kg</span>`:"");
+  $("fcLegend").innerHTML=`<span><i style="background:var(--mute)"></i>Weigh-ins</span>`+(curDef!==null?`<span><i style="background:var(--hrv)"></i>Current pace ${sgn(-curDef)} kcal</span>`:"")+`<span><i style="background:var(--f)"></i>Target ${sgn(-def)} kcal, shaded window</span><span><i style="background:var(--c)"></i>Calculated from deficit</span>`+(S.goal.kg?`<span><i style="background:var(--p)"></i>Goal ${S.goal.kg} kg</span>`:"")+(sortedKeys(S.bf||{}).some(k=>k>=addDays(t,-28))?`<span><i style="background:var(--bf)"></i>Body fat %, right axis (actual only)</span>`:"");
   const wt=(d,w)=>(m.kg-d*w/KCAL_KG).toFixed(1);
   let eta="";if(S.goal.kg&&def>0&&m.kg>S.goal.kg){const dd=Math.ceil((m.kg-S.goal.kg)*KCAL_KG/def);eta=`<p class="note">At the target deficit you reach ${S.goal.kg} kg around ${fmt(addDays(t,dd))} (${Math.round(dd/7)} weeks).</p>`}
   $("fcTable").innerHTML=`<table class="tbl"><tr><th>In</th><th>Target</th>${curDef!==null?"<th>Current pace</th>":""}</tr>`+[4,8,12].map(w=>`<tr><td>${w} weeks</td><td>${wt(w*7,def)} kg</td>${curDef!==null?`<td>${wt(w*7,curDef)} kg</td>`:""}</tr>`).join("")+`</table>`+eta+`<p class="note">Uses 7,700 kcal per kg of body weight. Water and glycogen shifts can move the scale 1 to 2 kg either way, so judge by the trend, not a single day.</p>`;
@@ -697,7 +718,7 @@ window.addEventListener("hashchange",()=>{show();window.scrollTo(0,0)});
 // Swipe left or right to change tab. Ignores form fields and swipes starting at the screen edges (Android back gesture).
 (()=>{const TABS=["today","balance","train","food","data"];let x0=null,y0=0,t0=0;
  document.addEventListener("touchstart",e=>{const t=e.touches[0];x0=null;if(e.touches.length>1)return;
-  if(e.target.closest("input,select,textarea,button"))return;
+  if(e.target.closest("input,select,textarea,button,.sumScroll"))return;
   if(t.clientX<24||t.clientX>window.innerWidth-24)return;x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
  document.addEventListener("touchend",e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
   if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-t0>700)return;
