@@ -81,6 +81,7 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 .brand .dash{color:var(--c)}.brand .idot{position:relative;display:inline-block}.brand .idot img{position:absolute;left:50%;top:.2em;width:.34em;transform:translateX(-50%);pointer-events:none}
 .sumScroll{overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-bottom:6px}.sumScroll::-webkit-scrollbar{display:none}.tiles3{display:grid;grid-template-columns:repeat(3,1fr);width:calc(150% + 5px);gap:10px;align-items:start}.tiles3>*{scroll-snap-align:start}.colh{position:relative;padding:2px 4px 0}.colh b{display:block;font-size:1rem;font-weight:800;color:var(--ink)}.colh small{color:var(--mute);font-size:.78rem}.scrollHint{color:var(--mute);font-size:.75rem;margin:0 0 14px;text-align:center}
 .wform{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:end}.wform .wdate,.wform #addW{grid-column:1/-1}.wform #addW{margin:4px 0 0;width:100%}.unitIn{position:relative}.unitIn input{width:100%;padding-right:38px;box-sizing:border-box}.unitIn span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:600;pointer-events:none}
+.mmform label{display:block;margin:10px 0 4px}.mmform>input{width:100%;box-sizing:border-box}.mmrow{display:grid;grid-template-columns:1fr 96px auto;gap:8px;align-items:center;margin-bottom:8px}.mmrow select{min-width:0;width:100%}.mmform .tags label{display:inline-flex;margin:0;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -168,6 +169,14 @@ label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:2px}
 <div class="grid"><div><label for="mfCode">Or type the barcode</label><input id="mfCode" inputmode="numeric" autocomplete="off"></div><div style="align-self:end"><button id="mfLook">Look up</button></div></div>
 <div id="mfNew"></div>
 <div id="mfList"></div>
+</div></details>
+</section>
+<section class="day">
+<details id="mmBox"><summary><span class="dh"><h2>My meals</h2><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></summary><div class="dbody">
+<p class="note" style="margin-top:0">Build meals you like from ingredients. When a planned meal has a meal of yours ticked for it, the plan suggests yours, with each ingredient's amount scaled to hit that meal's calories and macros.</p>
+<div id="mmList"></div>
+<div id="mmEdit"></div>
+<div class="btns" id="mmAddWrap"><button class="primary" id="mmAdd">Add a meal</button></div>
 </div></details>
 </section>
 <div id="foodList"></div>
@@ -327,7 +336,7 @@ function fuelDay(kg,base,bmrv,sess,def){
 //</logic>
 
 const KEY="recovery-fuel-v2",OLD="recovery-fuel-v1";
-const blank=()=>({hrv:{},nut:{},w:{},bf:{},sleep:{},daily:{},myFoods:[],ex:[],plan:[],week:{on:false,items:[]},skip:[],prof:{sex:"m",age:35,h:178,set:false},goal:{kg:null,def:500},sample:false});
+const blank=()=>({hrv:{},nut:{},w:{},bf:{},sleep:{},daily:{},myFoods:[],meals:[],ex:[],plan:[],week:{on:false,items:[]},skip:[],prof:{sex:"m",age:35,h:178,set:false},goal:{kg:null,def:500},sample:false});
 let S=blank();
 try{const r=localStorage.getItem(KEY)||localStorage.getItem(OLD);if(r){const o=JSON.parse(r);S=Object.assign(S,o);delete S.t}}catch(e){}
 const $=id=>document.getElementById(id);
@@ -460,6 +469,25 @@ function fitMeal(ids,t){ // kcal-weighted non-negative least squares by trying e
  const tot=items.reduce((a,o)=>{const F=FOODS[o.k];a.p+=F.p*o.g/100;a.c+=F.c*o.g/100;a.f+=F.f*o.g/100;return a},{p:0,c:0,f:0});
  return{items,p:Math.round(tot.p),c:Math.round(tot.c),f:Math.round(tot.f),k:Math.round(4*tot.p+4*tot.c+9*tot.f)}}
 const swaps={};
+// My meals: saved recipes whose ingredient amounts are rescaled to each planned meal's targets
+function mmFor(label){return (S.meals||[]).filter(m=>m.items.length&&m.tags.includes(MF_SLOTS[label]))}
+function fitOwn(m,t){mfSync();const items=m.items.filter(o=>FOODS[o.k]&&o.g>0);if(!items.length)return{items:[],err:1e9};
+ // bounded least squares on grams: hit protein, carbs and fat (weighted as kcal), keep each ingredient
+ // between 30% and 250% of its usual amount, and lean gently towards the recipe's usual proportions
+ const W=[4,4,9],T=[t.p||0,t.c||0,t.f||0],A=items.map(o=>{const F=FOODS[o.k];return[F.p/100,F.c/100,F.f/100]}),u=items.map(o=>o.g);
+ const kpg=A.map(a=>4*a[0]+4*a[1]+9*a[2]),uk=u.reduce((x,g,i)=>x+g*kpg[i],0),s0=uk>0?(t.k||uk)/uk:1;
+ const lo=u.map(g=>g*.3),hi=u.map(g=>g*2.5),lam=.15;let g=u.map((v,i)=>Math.min(hi[i],Math.max(lo[i],v*s0)));
+ let L=0;for(let i=0;i<g.length;i++){let r=lam*kpg[i]*kpg[i];for(let j=0;j<g.length;j++)for(let k=0;k<3;k++)r+=Math.abs(W[k]*W[k]*A[i][k]*A[j][k]);L=Math.max(L,r)}
+ const step=1/(2*L||1);
+ for(let it=0;it<3000;it++){const res=[0,1,2].map(k=>A.reduce((x,a,i)=>x+a[k]*g[i],0)-T[k]);
+  g=g.map((v,i)=>{let gr=0;for(let k=0;k<3;k++)gr+=2*W[k]*W[k]*A[i][k]*res[k];gr+=2*lam*kpg[i]*kpg[i]*(v-s0*u[i]);return Math.min(hi[i],Math.max(lo[i],v-step*gr))})}
+ const out=items.map((o,i)=>{const F=FOODS[o.k];let gg=g[i],label;
+  if(F.u){const n=Math.max(.5,Math.round(gg/F.g*2)/2);gg=n*F.g;label=F.n.endsWith(F.u)?`${n} ${F.n}${n>1?"s":""}`:`${n} ${F.u}${n>1?"s":""} of ${F.n}`}
+  else{gg=Math.max(5,Math.round(gg/5)*5);label=`${gg} ${F.ml?"ml":"g"}`}return{k:o.k,g:gg,label}});
+ const tot=out.reduce((a,o)=>{const F=FOODS[o.k];a.p+=F.p*o.g/100;a.c+=F.c*o.g/100;a.f+=F.f*o.g/100;return a},{p:0,c:0,f:0});
+ const r={items:out,p:Math.round(tot.p),c:Math.round(tot.c),f:Math.round(tot.f),k:Math.round(4*tot.p+4*tot.c+9*tot.f)};
+ r.err=Math.abs(r.k-(t.k||0))/Math.max(t.k||1,1)+(Math.abs(r.p-T[0])*4+Math.abs(r.c-T[1])*4+Math.abs(r.f-T[2])*9)/Math.max(t.k||1,1);
+ return r}
 // Android Clock alarm for a meal in the next 24 hours. Chrome hands the intent to the Clock app with the time and label filled in.
 function alarmBtn(e,d){const at=new Date(d+"T00:00:00");at.setMinutes(at.getMinutes()+e.t);const ms=at-Date.now();
  if(ms<=60000||ms>864e5||!/Android/i.test(navigator.userAgent||""))return"";
@@ -470,7 +498,12 @@ const MF_SLOTS={"Breakfast":"Breakfast","Pre-session meal":"Pre-session","Top-up
 const MF_TAGS=["Breakfast","Lunch","Dinner","Snack","Pre-session","During","Recovery"];
 function mfSync(){(S.myFoods||[]).forEach(m=>{FOODS["u_"+m.id]={n:m.name,p:m.p,c:m.c,f:m.f,mine:true}})}
 function suggestHtml(e,d,i){const opts=MEALS[e.label];if(!opts||!e.k)return"";mfSync();
- const key=d+"|"+i,sw=swaps[key]||0,seed=(new Date(d+"T12:00:00").getDay()+sw)%opts.length;
+ const key=d+"|"+i,sw=swaps[key]||0;
+ const own=mmFor(e.label);
+ if(own.length){const fits=own.map(m=>({m,r:fitOwn(m,e)})).filter(x=>x.r.items.length).sort((a,b)=>a.r.err-b.r.err);
+  if(fits.length){const {m,r}=fits[sw%fits.length];
+   return `<div class="sug"><div><b>\u2605 ${esc(m.name)}:</b> ${r.items.map(o=>FOODS[o.k].u?o.label:`${o.label} ${FOODS[o.k].n}`).join(", ")}<small>Gives about ${r.k} kcal: P ${r.p} g, C ${r.c} g, F ${r.f} g${fits.length>1?` \u00b7 ${sw%fits.length+1} of ${fits.length} of your meals`:""}${(()=>{const gap=[["protein","p"],["carbs","c"],["fat","f"]].filter(([n,x])=>(e[x]||0)>8&&r[x]<(e[x]||0)*.75).map(([n])=>n);return gap.length?`<br>Short on ${gap.join(" and ")} for this meal, so add a source or eat it elsewhere in the day.`:""})()}</small></div>${fits.length>1?`<button class="x" data-swap="${key}" aria-label="Show another of your meals">Swap</button>`:""}</div>`}}
+ const seed=(new Date(d+"T12:00:00").getDay()+sw)%opts.length;
  const mine=(S.myFoods||[]).filter(m=>m.tags.includes(MF_SLOTS[e.label]));
  let ids=opts[seed];
  if(mine.length){const pick=[mine[sw%mine.length]];if(mine.length>1)pick.push(mine[(sw+1)%mine.length]);
@@ -486,7 +519,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 let mfPending=null;
 function mfRender(){const L=S.myFoods||[];
  $("mfList").innerHTML=L.length?L.map(m=>`<div class="mf"><div class="top2"><div><b>${esc(m.name)}</b><small>Per 100 g: P ${m.p} g, C ${m.c} g, F ${m.f} g${m.serv?` \u00b7 serving ${m.serv} g`:""}</small></div><button class="x" data-mfrm="${m.id}">Remove</button></div><div class="tags">${MF_TAGS.map(t=>`<label><input type="checkbox" data-mft="${m.id}|${t}"${m.tags.includes(t)?" checked":""}>${t}</label>`).join("")}</div></div>`).join(""):'<p class="empty">No foods yet. Scan a barcode to add one.</p>';
- $("mfNew").innerHTML=mfPending?`<div class="mf"><b>${esc(mfPending.name)}</b><small>Per 100 g: P ${mfPending.p} g, C ${mfPending.c} g, F ${mfPending.f} g${mfPending.serv?` \u00b7 serving ${mfPending.serv} g`:""}</small><p class="note">Tick the meals it suits, then save.</p><div class="tags">${MF_TAGS.map(t=>`<label><input type="checkbox" data-mfn="${t}">${t}</label>`).join("")}</div><div class="btns"><button class="primary" id="mfSave">Save food</button><button id="mfCancel">Cancel</button></div></div>`:""}
+ $("mfNew").innerHTML=mfPending?`<div class="mf"><b>${esc(mfPending.name)}</b><small>Per 100 g: P ${mfPending.p} g, C ${mfPending.c} g, F ${mfPending.f} g${mfPending.serv?` \u00b7 serving ${mfPending.serv} g`:""}</small><p class="note">Tick the meals it suits, then save. Leave them all clear if you only want it as an ingredient in My meals.</p><div class="tags">${MF_TAGS.map(t=>`<label><input type="checkbox" data-mfn="${t}">${t}</label>`).join("")}</div><div class="btns"><button class="primary" id="mfSave">Save food</button><button id="mfCancel">Cancel</button></div></div>`:""}
 async function mfLookup(code){code=String(code||"").replace(/\D/g,"");if(code.length<8)return say("That barcode looks too short.");
  if((S.myFoods||[]).some(m=>m.code===code))return say("That food is already in your list.");
  say("Looking it up\u2026");
@@ -510,11 +543,40 @@ $("mfStop").onclick=mfStopCam;
 $("mfLook").onclick=()=>mfLookup($("mfCode").value);
 document.addEventListener("click",e=>{
  if(e.target.id==="mfSave"){mfPending.tags=[...document.querySelectorAll("[data-mfn]:checked")].map(x=>x.getAttribute("data-mfn"));
-  if(!mfPending.tags.length)return say("Tick at least one meal.");S.myFoods=S.myFoods||[];S.myFoods.push(mfPending);mfPending=null;$("mfCode").value="";save();mfRender();render();say("Saved to your foods.");return}
+  S.myFoods=S.myFoods||[];S.myFoods.push(mfPending);mfPending=null;$("mfCode").value="";save();mfRender();render();say("Saved to your foods.");return}
  if(e.target.id==="mfCancel"){mfPending=null;mfRender();return}
  const rm=e.target.closest("[data-mfrm]");if(rm){const id=rm.getAttribute("data-mfrm");S.myFoods=S.myFoods.filter(m=>m.id!==id);delete FOODS["u_"+id];save();mfRender();render()}});
 document.addEventListener("change",e=>{const t=e.target.getAttribute&&e.target.getAttribute("data-mft");if(!t)return;const[id,tag]=t.split("|"),m=S.myFoods.find(x=>x.id===id);if(!m)return;
  m.tags=e.target.checked?[...new Set([...m.tags,tag])]:m.tags.filter(x=>x!==tag);save();render()});
+var mmEdit=null;
+function mmOptions(sel){mfSync();const mine=(S.myFoods||[]).map(m=>["u_"+m.id,m.name]),base=Object.entries(FOODS).filter(([k])=>!k.startsWith("u_")).map(([k,F])=>[k,F.n]).sort((a,b)=>a[1].localeCompare(b[1]));
+ const o=L=>L.map(([k,n])=>`<option value="${k}"${k===sel?" selected":""}>${esc(n)}</option>`).join("");
+ return (mine.length?`<optgroup label="My foods">${o(mine)}</optgroup>`:"")+`<optgroup label="Basics">${o(base)}</optgroup>`}
+const mmUnit=k=>{const F=FOODS[k]||{};return F.ml?"ml":"g"};
+function mmRender(){if(!$("mmList"))return;mfSync();const L=S.meals||[];
+ $("mmList").innerHTML=L.length?L.map(m=>`<div class="mf"><div class="top2"><div><b>${esc(m.name)}</b><small>${m.items.map(o=>`${FOODS[o.k]?esc(FOODS[o.k].n):"(removed food)"} ${o.g}${mmUnit(o.k)}`).join(", ")}</small><small>For: ${m.tags.length?m.tags.join(", "):"no meals ticked yet"}</small></div><div class="btns" style="margin:0"><button class="x" data-mmed="${m.id}">Edit</button><button class="x" data-mmrm="${m.id}">Remove</button></div></div></div>`).join(""):(mmEdit?"":'<p class="empty">No meals yet.</p>');
+ $("mmAddWrap").style.display=mmEdit?"none":"";
+ $("mmEdit").innerHTML=mmEdit?`<div class="mf mmform"><label for="mmName">Meal name</label><input id="mmName" value="${esc(mmEdit.name)}" placeholder="e.g. Chicken rice bowl">
+  <label>Ingredients and usual amounts</label>${mmEdit.items.map((o,i)=>`<div class="mmrow"><select data-mmk="${i}">${mmOptions(o.k)}</select><div class="unitIn"><input type="number" inputmode="decimal" data-mmg="${i}" value="${o.g}"><span>${mmUnit(o.k)}</span></div><button class="x" data-mmdel="${i}" aria-label="Remove ingredient">\u2715</button></div>`).join("")}
+  <div class="btns"><button id="mmIng">Add ingredient</button></div>
+  <label>Use it for</label><div class="tags">${MF_TAGS.map(t=>`<label><input type="checkbox" data-mmt="${t}"${mmEdit.tags.includes(t)?" checked":""}>${t}</label>`).join("")}</div>
+  <p class="note">The usual amounts are your normal portion. The plan scales them up or down to fit each meal's targets.</p>
+  <div class="btns"><button class="primary" id="mmSave">Save meal</button><button id="mmCancel">Cancel</button></div></div>`:""}
+function mmGrab(){if(!mmEdit)return;mmEdit.name=$("mmName").value;mmEdit.tags=[...document.querySelectorAll("[data-mmt]:checked")].map(x=>x.getAttribute("data-mmt"));
+ document.querySelectorAll("[data-mmk]").forEach(x=>{mmEdit.items[+x.getAttribute("data-mmk")].k=x.value});
+ document.querySelectorAll("[data-mmg]").forEach(x=>{mmEdit.items[+x.getAttribute("data-mmg")].g=num(x.value)||0})}
+document.addEventListener("click",e=>{const t=e.target;
+ if(t.id==="mmAdd"){mmEdit={id:uid(),name:"",tags:[],items:[{k:"chicken",g:150}],isNew:true};mmRender();return}
+ if(t.id==="mmIng"){mmGrab();mmEdit.items.push({k:"rice",g:75});mmRender();return}
+ if(t.dataset&&t.dataset.mmdel!==undefined){mmGrab();mmEdit.items.splice(+t.dataset.mmdel,1);mmRender();return}
+ if(t.id==="mmCancel"){mmEdit=null;mmRender();return}
+ if(t.id==="mmSave"){mmGrab();const m=mmEdit;m.name=m.name.trim();m.items=m.items.filter(o=>o.g>0);
+  if(!m.name)return say("Give the meal a name.");if(!m.items.length)return say("Add at least one ingredient with an amount.");if(!m.tags.length)return say("Tick at least one meal to use it for.");
+  S.meals=S.meals||[];const i=S.meals.findIndex(x=>x.id===m.id),clean={id:m.id,name:m.name,tags:m.tags,items:m.items.map(o=>({k:o.k,g:o.g}))};
+  if(i>=0)S.meals[i]=clean;else S.meals.push(clean);mmEdit=null;save();mmRender();render();say("Meal saved.");return}
+ const ed=t.closest("[data-mmed]");if(ed){const m=(S.meals||[]).find(x=>x.id===ed.dataset.mmed);if(m){mmEdit=JSON.parse(JSON.stringify(m));mmRender();$("mmEdit").scrollIntoView({block:"nearest"})}return}
+ const rm=t.closest("[data-mmrm]");if(rm){S.meals=(S.meals||[]).filter(x=>x.id!==rm.dataset.mmrm);save();mmRender();render()}});
+document.addEventListener("change",e=>{if(e.target.matches&&e.target.matches("[data-mmk]")){mmGrab();mmRender()}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-swap]");if(!b)return;const k=b.getAttribute("data-swap");swaps[k]=(swaps[k]||0)+1;render()});
 document.querySelectorAll("#v-today>section,#v-balance>section").forEach(x=>{if(x.id!=="gDay")x.classList.add("fold")});
 document.addEventListener("click",e=>{const h=e.target.closest(".fold>h2");if(h)h.parentElement.classList.toggle("open")});
@@ -551,7 +613,7 @@ function bfTiles(tile){const bf=S.bf||{},k=sortedKeys(bf),l=k.length?k[k.length-
   if(c.length){ref=c.reduce((a,b)=>Math.abs(daysBetween(a,target))<=Math.abs(daysBetween(b,target))?a:b);ch=bf[l]-bf[ref]}}
  return tile("Body fat",l?bf[l].toFixed(1):"\u2013","%",l?(l===today()?"Today":fmt(l)):"Add one under Add a weight, or it syncs from Garmin if your scale records it")
  +tile("Body fat change",ch!==null?(ch<=0?"\u2212":"+")+Math.abs(ch).toFixed(1):"\u2013","%",ch!==null?`${fmt(ref)} to ${fmt(l)}, in percentage points`:"Needs readings about a week apart",ch===null?"":ch<=0?"var(--f)":"var(--p)")}
-function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(typeof mfRender==="function"&&$("mfList"))mfRender();
+function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(typeof mfRender==="function"&&$("mfList"))mfRender();if(typeof mmRender==="function")mmRender();
  const t=today(),m=maint(S,t),hk=sortedKeys(S.hrv),nk=sortedKeys(S.nut);
  const def=Math.max(0,S.goal.def||0);
  // Today: HRV
