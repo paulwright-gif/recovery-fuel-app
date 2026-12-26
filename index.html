@@ -682,13 +682,13 @@ function render(){renderGDay(today());renderWTiles(today(),maint(S,today()));if(
   const kgv=v=>(v>=0?"\u2212":"+")+Math.abs(v/KCAL_KG).toFixed(2);
   const yCol=[
    T("y-in","kCal in",yin!==null?r0(yin):"\u2013","",yin!==null?"Food logged":"No food logged"),
-   T("y-out","kCal out",yout!==null?r0(yout):"\u2013","",yout!==null?"Full day (Garmin)":"No Garmin data"),
-   T("y-def","kCal deficit",ydf!==null?sgn(-ydf):"\u2013","",ydf===null?"Needs food and Garmin":ydf>=0?"Deficit":"Surplus",col(ydf)),
+   T("y-out",yout!==null&&gy.to?`kCal out to ${gy.to}`:"kCal out",yout!==null?r0(yout):"\u2013","",yout===null?"No Garmin data":gy.to?`Part of the day: your watch last uploaded at ${gy.to}. Open Garmin Connect to sync it.`:"Full day (Garmin)"),
+   T("y-def","kCal deficit",ydf!==null?sgn(-ydf):"\u2013","",ydf===null?(yin===null&&yout===null?"Needs food and Garmin":yin===null?"No food logged for this day":"No Garmin data for this day"):gy.to?`Provisional, burn only runs to ${gy.to}`:ydf>=0?"Deficit":"Surplus",col(ydf)),
    T("y-mass","Mass deficit",ydf!==null?kgv(ydf):"\u2013","kg","Equivalent body mass",col(ydf)),
    T("y-hrv","HRV",yh!==null?Math.round(yh):"\u2013","ms",yh!==null?`Night of ${fmt(yd)}`+(ypc!==null?`, ${ypc>0?"+":""}${ypc}% vs 7-night`:""):"No HRV",ypc!==null&&ypc<=-10?"var(--warn)":"var(--hrv)")];
   const tCol=[
    T("kCal in","kCal in",(kin!==null?r0(kin):"\u2013"),"",`Fuel today, target ${r0(tg)}`),
-   T("kCal out","kCal out",kout!==null?r0(kout):"\u2013","",kout!==null?"Burned so far (Garmin)":"Waiting for Garmin"),
+   T("kCal out",kout!==null&&gt.to?`kCal out to ${gt.to}`:"kCal out",kout!==null?r0(kout):"\u2013","",kout===null?"Waiting for Garmin":gt.to?`Burned up to ${gt.to}, when your watch last uploaded. Open Garmin Connect to sync it.`:"Burned so far (Garmin)"),
    T("kCal deficit","kCal deficit",dft!==null?sgn(-dft):"\u2013","",dft===null?"Today so far":dft>=0?"Deficit so far":"Surplus so far",col(dft)),
    T("Mass deficit","Mass deficit",dft!==null?kgv(dft):"\u2013","kg","Equivalent body mass",col(dft)),
    T("HRV","HRV",hv!==null?Math.round(hv):"\u2013","ms",hd?(hd===t?"Last night":fmt(hd))+(hpc!==null?`, ${hpc>0?"+":""}${hpc}% vs 7-night`:""):"No HRV yet",hpc!==null&&hpc<=-10?"var(--warn)":"var(--hrv)")];
